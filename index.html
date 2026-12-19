@@ -1399,6 +1399,7 @@
                     teleportBoatForTest(x, y);
                 } else if (phase !== 'PULLING') {
                     autopilotTarget = { x, y };
+                    cameraFollow = true;
                 }
             }
             mapPan.active = false;
@@ -3132,6 +3133,7 @@
                 }
                 const mag = Math.hypot(inputX, inputY);
                 if (mag > 0.08 && fuel > 0) {
+                    if (joystick.active && !mapPan.active) cameraFollow = true;
                     const targetAngle = Math.atan2(inputY, inputX);
                     let diff = targetAngle - boat.angle;
                     while (diff > Math.PI) diff -= Math.PI * 2;
