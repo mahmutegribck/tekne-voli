@@ -90,6 +90,11 @@
                 <div class="text-[10px] text-sky-300 font-semibold uppercase tracking-wider">Buz</div>
                 <div id="iceHud" class="text-sm font-extrabold text-white">Yok</div>
             </div>
+            <div>
+                <div class="text-[10px] text-sky-300 font-semibold uppercase tracking-wider">Hava durumu</div>
+                <div id="weatherHud" class="text-sm font-extrabold text-white" aria-live="polite"></div>
+                <div id="weatherEffects" class="text-[10px] text-sky-200"></div>
+            </div>
 
         </div>
 
@@ -259,7 +264,11 @@
         <div id="joystickKnob" class="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-gradient-to-br from-sky-300 to-blue-600 border-2 border-white/85 shadow-lg pointer-events-none"></div>
     </div>
 
+    <div id="voyagePanel" class="hidden absolute top-28 left-1/2 -translate-x-1/2 z-30 rounded-xl bg-slate-900/90 border border-sky-400/40 p-2 text-center text-xs text-white">
+        <div id="voyageInfo"></div><div class="mt-1 flex justify-center gap-2"><button id="voyageSpeed" class="rounded bg-sky-700 px-3 py-1">Hız: 1×</button><button id="voyageCancel" class="rounded bg-rose-700 px-3 py-1">Rotayı iptal et</button></div>
+    </div>
     <div id="zoomControls" class="absolute bottom-48 sm:bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 rounded-2xl border border-white/25 bg-slate-900/75 p-2 shadow-xl backdrop-blur-sm">
+        <button id="returnBoatBtn" type="button" class="hidden h-11 rounded-xl bg-sky-600 hover:bg-sky-500 px-3 text-xs font-bold text-white active:scale-95">TEKNEYE DÖN</button>
         <button id="zoomOutBtn" type="button" aria-label="Haritayı küçült" class="h-11 w-11 rounded-xl bg-slate-700/85 hover:bg-slate-600 text-2xl font-bold text-white active:scale-95">−</button>
         <button id="zoomFitBtn" type="button" aria-label="Haritanın tamamını göster" class="h-11 rounded-xl bg-slate-700/85 hover:bg-slate-600 px-3 text-xs font-bold text-white active:scale-95">TAMAMI</button>
         <span id="zoomValue" class="min-w-16 text-center text-sm font-bold text-white">100%</span>
@@ -342,6 +351,7 @@
         // --- Canvas ve Arayüz Referansları ---
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
+        const returnBoatBtn = document.getElementById('returnBoatBtn');
         const zoomInBtn = document.getElementById('zoomInBtn');
         const zoomOutBtn = document.getElementById('zoomOutBtn');
         const zoomFitBtn = document.getElementById('zoomFitBtn');
@@ -542,6 +552,22 @@
         const MARKET_QUOTE_MS = 35_000;
         const MARKET_PREVIEW_MS = 1_500;
         const MARKET_SWINGS = [-15, -6, 12, 6];
+        // Zaman diliminden hesaplanır; önceki hava, sabit fiyat tekliflerinde de korunur.
+        const WEATHER_PERIOD_MS = 5 * 60_000;
+        const WEATHER_TYPES = [
+            { name: 'Güneşli', icon: '☀️', catchRate: 1.1, priceRate: 0.95 },
+            { name: 'Yağmurlu', icon: '🌧️', catchRate: 0.9, priceRate: 1.1 },
+            { name: 'Karlı', icon: '🌨️', catchRate: 0.7, priceRate: 1.25 },
+            { name: 'Rüzgarlı', icon: '💨', catchRate: 0.8, priceRate: 1.15 },
+            { name: 'Sakin', icon: '🌊', catchRate: 1.2, priceRate: 0.9 }
+        ];
+        function getWeather(now = Date.now()) {
+            return WEATHER_TYPES[Math.floor(now / WEATHER_PERIOD_MS) % WEATHER_TYPES.length];
+        }
+        function weatherPercent(rate) {
+            const change = Math.round((rate - 1) * 100);
+            return `${change > 0 ? '+' : ''}%${change}`;
+        }
         const COOP_AMOUNTS = { palamut: 30, lufer: 20, torik: 10, sardalya: 2, hamsi: 3 };
         const ICE_PRICE = 250;
         const ICE_PACK_MS = 5 * 60_000;
@@ -556,7 +582,7 @@
         const rescueBoat = { x: DOCK.x - 115, y: DOCK.y + 35, angle: Math.PI, active: false };
 
         const SIMPLE_NET_PRICE = 90_000;
-        const STARTING_BALANCE = 50_000_000;
+        const STARTING_BALANCE = 75_000;
         const KG_PER_CRATE = 20;
         const NET_TYPES = {
             sardalya: { name: 'Sardalya Ağı', price: 25_000, color: '#e2e8f0', species: ['sardalya'] },
@@ -1065,6 +1091,30 @@
             return false;
         }
 
+        // Yüzer istasyonlar haritanın farklı bölgelerinde satış ve mazot sağlar.
+        function nearestOpenWater(targetX, targetY) {
+            for (let radius = 0; radius < Math.max(worldWidth, worldHeight); radius += 250) {
+                const samples = Math.max(1, Math.ceil(radius / 100));
+                for (let i = 0; i < samples; i++) {
+                    const angle = i * Math.PI * 2 / samples;
+                    const x = targetX + Math.cos(angle) * radius, y = targetY + Math.sin(angle) * radius;
+                    if (!isInsideLand(x, y) && !isInsideLand(x + 100, y) && !isInsideLand(x - 100, y) && !isInsideLand(x, y + 100) && !isInsideLand(x, y - 100)) return { x, y };
+                }
+            }
+            return null;
+        }
+        for (const [id, name, fx, fy, specialty] of [
+            ['northwest', 'Kuzeybatı İstasyonu', 0.22, 0.35, 'lufer'],
+            ['southwest', 'Güneybatı İstasyonu', 0.25, 0.70, 'palamut'],
+            ['northeast', 'Kuzeydoğu İstasyonu', 0.75, 0.32, 'torik'],
+            ['southeast', 'Güneydoğu İstasyonu', 0.75, 0.70, 'sardalya']
+        ]) {
+            const position = nearestOpenWater(worldWidth * fx, worldHeight * fy);
+            if (!position) continue;
+            const port = { ...position, shoreX: position.x, shoreY: position.y, id, name, type: 'market', sign: 'ALIM • MAZOT', color: '#fdba74', specialty, fuel: true };
+            MARKET_PORTS.push(port); SERVICE_PORTS.push(port);
+        }
+
         function keepInWater(entity, previousX = entity.x, previousY = entity.y) {
             if (!isInsideLand(entity.x, entity.y)) return false;
 
@@ -1085,7 +1135,7 @@
         }
 
         function isNearDock() {
-            return Math.hypot(boat.x - DOCK.approachX, boat.y - DOCK.approachY) <= DOCK.refuelRadius;
+            return Math.hypot(boat.x - DOCK.approachX, boat.y - DOCK.approachY) <= DOCK.refuelRadius || SERVICE_PORTS.some(port => port.fuel && Math.hypot(boat.x - port.x, boat.y - port.y) <= PORT_RADIUS);
         }
 
         function getServicePort() {
@@ -1264,22 +1314,134 @@
         let mapPanStartY = 0;
         let mapPanMoved = false;
         let autopilotTarget = null;
+        let voyageRoute = [];
+        let voyageSpeed = 1;
+        const voyagePanel = document.getElementById('voyagePanel');
+        const voyageInfo = document.getElementById('voyageInfo');
+        const voyageSpeedBtn = document.getElementById('voyageSpeed');
+        function cancelVoyage(message = '') {
+            autopilotTarget = null;
+            voyageRoute = [];
+            voyageSpeed = 1;
+            voyagePanel.classList.add('hidden');
+            voyageSpeedBtn.textContent = 'Hız: 1×';
+            if (message) addFloatingText(boat.x, boat.y - 35, message, '#fcd34d');
+        }
+        document.getElementById('voyageCancel').addEventListener('click', () => cancelVoyage());
+        // Reklam entegrasyonu ileride bu izin noktasına eklenebilir.
+        function allowVoyageAcceleration() { return true; }
+        voyageSpeedBtn.addEventListener('click', () => {
+            if (!autopilotTarget || phase !== 'IDLE' || !allowVoyageAcceleration()) return;
+            voyageSpeed = voyageSpeed === 1 ? 3 : 1;
+            voyageSpeedBtn.textContent = `Hız: ${voyageSpeed}×`;
+        });
+        function waterLine(a, b) {
+            const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 35));
+            for (let i = 0; i <= steps; i++) {
+                const t = i / steps;
+                if (isInsideLand(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) return false;
+            }
+            return true;
+        }
+        function planVoyage(destination) {
+            if (!canUseGameplayControls() || phase !== 'IDLE' || fuel <= 0) return;
+            const ports = [...SERVICE_PORTS, { x: DOCK.approachX, y: DOCK.approachY }];
+            const nearbyPort = ports.find(port => Math.hypot(port.x - destination.x, port.y - destination.y) <= Math.max(PORT_RADIUS, 14 / camera.zoom));
+            if (nearbyPort) destination = { x: nearbyPort.x, y: nearbyPort.y };
+            if (isInsideLand(destination.x, destination.y)) { cancelVoyage('Denizde bir nokta seç'); return; }
+            const start = { x: boat.x, y: boat.y };
+            let path = [destination];
+            if (!waterLine(start, destination)) {
+                const cell = 300, cols = Math.ceil(worldWidth / cell), rows = Math.ceil(worldHeight / cell);
+                const point = (x, y) => ({ x: (x + 0.5) * cell, y: (y + 0.5) * cell });
+                const nearest = p => {
+                    const cx = Math.floor(p.x / cell), cy = Math.floor(p.y / cell);
+                    let best = null, bestDist = Infinity;
+                    for (let r = 0; r <= 5 && !best; r++) {
+                        for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+                            if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+                            const q = point(x, y), d = Math.hypot(q.x - p.x, q.y - p.y);
+                            if (d < bestDist && waterLine(p, q)) { best = { x, y }; bestDist = d; }
+                        }
+                    }
+                    return best;
+                };
+                const first = nearest(start), last = nearest(destination);
+                if (!first || !last) { cancelVoyage('Güvenli rota bulunamadı'); return; }
+                const key = (x, y) => y * cols + x, goal = key(last.x, last.y);
+                const queue = [], costs = new Map(), parents = new Map(), blocked = new Map();
+                function push(n) { queue.push(n); let i = queue.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (queue[p].f <= n.f) break; queue[i] = queue[p]; i = p; } queue[i] = n; }
+                function pop() { const top = queue[0], end = queue.pop(); if (queue.length) { let i = 0; while (i * 2 + 1 < queue.length) { let c = i * 2 + 1; if (c + 1 < queue.length && queue[c + 1].f < queue[c].f) c++; if (queue[c].f >= end.f) break; queue[i] = queue[c]; i = c; } queue[i] = end; } return top; }
+                const firstKey = key(first.x, first.y); costs.set(firstKey, 0); push({ ...first, f: 0, g: 0 });
+                let found = false, examined = 0;
+                while (queue.length && examined++ < 60000) {
+                    const current = pop(), k = key(current.x, current.y);
+                    if (current.g !== costs.get(k)) continue;
+                    if (k === goal) { found = true; break; }
+                    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+                        if (!dx && !dy) continue;
+                        const x = current.x + dx, y = current.y + dy;
+                        if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+                        const nk = key(x, y), q = point(x, y);
+                        if (!blocked.has(nk)) blocked.set(nk, isInsideLand(q.x, q.y));
+                        if (blocked.get(nk) || !waterLine(point(current.x, current.y), q)) continue;
+                        const g = current.g + Math.hypot(dx, dy);
+                        if (g >= (costs.get(nk) ?? Infinity)) continue;
+                        costs.set(nk, g); parents.set(nk, k);
+                        push({ x, y, g, f: g + Math.hypot(x - last.x, y - last.y) });
+                    }
+                }
+                if (!found) { cancelVoyage('Güvenli rota bulunamadı'); return; }
+                path = [destination]; let k = goal;
+                while (k !== firstKey) { path.push(point(k % cols, Math.floor(k / cols))); k = parents.get(k); }
+                path.push(point(first.x, first.y)); path.reverse();
+                const simplified = []; let anchor = start, i = 0;
+                while (i < path.length) { let j = i; while (j + 1 < path.length && waterLine(anchor, path[j + 1])) j++; simplified.push(path[j]); anchor = path[j]; i = j + 1; }
+                path = simplified;
+            }
+            voyageRoute = path; autopilotTarget = path[0]; voyageSpeed = 1;
+            voyageSpeedBtn.textContent = 'Hız: 1×'; voyagePanel.classList.remove('hidden'); cameraFollow = true;
+            updateVoyageInfo();
+        }
+        function updateVoyageInfo() {
+            if (!autopilotTarget) return;
+            let distance = 0, previous = boat;
+            for (const point of voyageRoute) { distance += Math.hypot(point.x - previous.x, point.y - previous.y); previous = point; }
+            const seconds = distance / Math.max(1, boat.maxSpeed), liters = seconds * getFuelBurnPerSecond(1);
+            voyageInfo.textContent = `Tahmini süre: ${Math.ceil(seconds / voyageSpeed)} sn • Mazot: ${liters.toFixed(1)} L${liters > fuel ? ' • Yakıt yetersiz!' : ''}`;
+        }
         let cameraFollow = true;
         const MIN_ZOOM = 0.012;
         const MAX_ZOOM = 1.8;
-        const ZOOM_STEP = 0.12;
+        const ZOOM_FACTOR = 1.25;
+        const mapPointers = new Map();
+        let pinchDistance = 0;
         const ENABLE_TEST_TELEPORT = true;
 
-        function setZoom(nextZoom) {
-            const fitZoom = Math.min(viewW / worldWidth, viewH / worldHeight);
-            const minZoom = Math.min(MIN_ZOOM, fitZoom);
+        function setZoom(nextZoom, screenX = viewW / 2, screenY = viewH / 2) {
+            const minZoom = Math.min(MIN_ZOOM, viewW / worldWidth, viewH / worldHeight);
+            const worldX = camera.x + screenX / camera.zoom;
+            const worldY = camera.y + screenY / camera.zoom;
             camera.zoom = Math.max(minZoom, Math.min(MAX_ZOOM, nextZoom));
-            zoomValue.textContent = `${Math.round(camera.zoom * 100)}%`;
+            camera.x = worldX - screenX / camera.zoom;
+            camera.y = worldY - screenY / camera.zoom;
+            clampCamera();
+            zoomValue.textContent = Math.round(camera.zoom * 100) + '%';
             zoomInBtn.disabled = camera.zoom >= MAX_ZOOM;
-            zoomOutBtn.disabled = camera.zoom <= MIN_ZOOM;
+            zoomOutBtn.disabled = camera.zoom <= minZoom;
+        }
+
+        function centerOnBoat() {
             cameraFollow = true;
-            camera.x = Math.max(0, Math.min(worldWidth - viewW / camera.zoom, boat.x - viewW / camera.zoom / 2));
-            camera.y = Math.max(0, Math.min(worldHeight - viewH / camera.zoom, boat.y - viewH / camera.zoom / 2));
+            camera.x = boat.x - viewW / camera.zoom / 2;
+            camera.y = boat.y - viewH / camera.zoom / 2;
+            clampCamera();
+        }
+
+        function updateReturnBoatButton() {
+            const x = (boat.x - camera.x) * camera.zoom;
+            const y = (boat.y - camera.y) * camera.zoom;
+            returnBoatBtn.classList.toggle('hidden', x >= 0 && x <= viewW && y >= 0 && y <= viewH);
         }
 
         function clampCamera() {
@@ -1315,40 +1477,72 @@
 
         canvas.addEventListener('pointerdown', (event) => {
             if (event.button !== 0 || event.target !== canvas) return;
-            mapPan.active = true;
-            mapPan.pointerId = event.pointerId;
-            mapPan.lastX = event.clientX;
-            mapPan.lastY = event.clientY;
-            mapPanStartX = event.clientX;
-            mapPanStartY = event.clientY;
-            mapPanMoved = false;
-            canvas.classList.add('is-panning');
+            mapPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
             canvas.setPointerCapture(event.pointerId);
-            event.preventDefault();
-        });
-        canvas.addEventListener('pointermove', (event) => {
-            if (!mapPan.active || event.pointerId !== mapPan.pointerId) return;
-            camera.x -= (event.clientX - mapPan.lastX) / camera.zoom;
-            camera.y -= (event.clientY - mapPan.lastY) / camera.zoom;
-            if (Math.hypot(event.clientX - mapPanStartX, event.clientY - mapPanStartY) > 8) {
+            if (mapPointers.size === 1) {
+                mapPan.active = true;
+                mapPan.pointerId = event.pointerId;
+                mapPan.lastX = mapPanStartX = event.clientX;
+                mapPan.lastY = mapPanStartY = event.clientY;
+                mapPanMoved = false;
+                canvas.classList.add('is-panning');
+            } else if (mapPointers.size === 2) {
+                const [a, b] = mapPointers.values();
+                pinchDistance = Math.hypot(a.x - b.x, a.y - b.y);
                 mapPanMoved = true;
                 cameraFollow = false;
             }
-            mapPan.lastX = event.clientX;
-            mapPan.lastY = event.clientY;
-            clampCamera();
+            event.preventDefault();
+        });
+        canvas.addEventListener('pointermove', (event) => {
+            if (!mapPointers.has(event.pointerId)) return;
+            const previous = mapPointers.get(event.pointerId);
+            mapPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (mapPointers.size === 2) {
+                const [a, b] = mapPointers.values();
+                const distance = Math.hypot(a.x - b.x, a.y - b.y);
+                const rect = canvas.getBoundingClientRect();
+                const midX = (a.x + b.x) / 2 - rect.left;
+                const midY = (a.y + b.y) / 2 - rect.top;
+                camera.x -= (event.clientX - previous.x) / 2 / camera.zoom;
+                camera.y -= (event.clientY - previous.y) / 2 / camera.zoom;
+                if (pinchDistance > 0) setZoom(camera.zoom * distance / pinchDistance, midX, midY);
+                pinchDistance = distance;
+            } else if (mapPan.active && event.pointerId === mapPan.pointerId) {
+                camera.x -= (event.clientX - mapPan.lastX) / camera.zoom;
+                camera.y -= (event.clientY - mapPan.lastY) / camera.zoom;
+                if (Math.hypot(event.clientX - mapPanStartX, event.clientY - mapPanStartY) > 8) {
+                    mapPanMoved = true;
+                    cameraFollow = false;
+                }
+                mapPan.lastX = event.clientX;
+                mapPan.lastY = event.clientY;
+                clampCamera();
+            }
+            updateReturnBoatButton();
         });
         const stopMapPan = (event) => {
-            if (!mapPan.active || (event && event.pointerId !== mapPan.pointerId)) return;
-            if (event?.type === 'pointerup' && !mapPanMoved) {
+            if (!mapPointers.has(event.pointerId)) return;
+            const wasPinching = mapPointers.size > 1;
+            mapPointers.delete(event.pointerId);
+            if (wasPinching) {
+                mapPanMoved = true;
+                const remaining = mapPointers.entries().next().value;
+                if (remaining) {
+                    mapPan.pointerId = remaining[0];
+                    mapPan.lastX = remaining[1].x;
+                    mapPan.lastY = remaining[1].y;
+                }
+                return;
+            }
+            if (event.type === 'pointerup' && !mapPanMoved) {
                 const rect = canvas.getBoundingClientRect();
                 const x = camera.x + (event.clientX - rect.left) / camera.zoom;
                 const y = camera.y + (event.clientY - rect.top) / camera.zoom;
                 if (ENABLE_TEST_TELEPORT && event.ctrlKey && event.pointerType === 'mouse') {
                     teleportBoatForTest(x, y);
-                } else if (phase !== 'PULLING') {
-                    autopilotTarget = { x, y };
-                    cameraFollow = true;
+                } else {
+                    planVoyage({ x, y });
                 }
             }
             mapPan.active = false;
@@ -1358,15 +1552,35 @@
         canvas.addEventListener('pointerup', stopMapPan);
         canvas.addEventListener('pointercancel', stopMapPan);
         canvas.addEventListener('lostpointercapture', stopMapPan);
+        canvas.addEventListener('wheel', (event) => {
+            event.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            cameraFollow = false;
+            setZoom(camera.zoom * Math.exp(-event.deltaY * 0.001), event.clientX - rect.left, event.clientY - rect.top);
+            updateReturnBoatButton();
+        }, { passive: false });
 
-        zoomInBtn.addEventListener('click', () => setZoom(camera.zoom + ZOOM_STEP));
-        zoomOutBtn.addEventListener('click', () => setZoom(camera.zoom - ZOOM_STEP));
+        zoomInBtn.addEventListener('click', () => {
+            cameraFollow = false;
+            setZoom(camera.zoom * ZOOM_FACTOR);
+            updateReturnBoatButton();
+        });
+        zoomOutBtn.addEventListener('click', () => {
+            cameraFollow = false;
+            setZoom(camera.zoom / ZOOM_FACTOR);
+            updateReturnBoatButton();
+        });
+        returnBoatBtn.addEventListener('click', () => {
+            centerOnBoat();
+            updateReturnBoatButton();
+        });
         zoomFitBtn.addEventListener('click', () => {
             setZoom(Math.min(viewW / worldWidth, viewH / worldHeight));
             cameraFollow = false;
             camera.x = 0;
             camera.y = 0;
             clampCamera();
+            updateReturnBoatButton();
         });
 
         const boat = {
@@ -1933,7 +2147,7 @@
                 const specialty = species === port.specialty;
                 const rate = 96 + portIndex + swing + (specialty ? 12 : 0)
                     + (promotion ? (specialty ? 27 : 18) : 0);
-                return Math.round(info.price * rate / 100);
+                return Math.round(info.price * rate / 100 * getWeather(now).priceRate);
             });
             return { prices, promotionEnd: promotion ? promotionEnd : 0 };
         }
@@ -2033,7 +2247,7 @@
         });
 
         function renderMarketBoard(now) {
-            marketCycle.textContent = `Piyasa fiyatları ${formatMarketTime(MARKET_PERIOD_MS - now % MARKET_PERIOD_MS)} sonra yenilenir`;
+            marketCycle.textContent = `Piyasa fiyatları ${formatMarketTime(MARKET_PERIOD_MS - now % MARKET_PERIOD_MS)} sonra yenilenir · Hava: ${getWeather(now).name} (fiyat ${weatherPercent(getWeather(now).priceRate)})`;
             const offers = MARKET_PORTS.map(port => getMarketOffer(port, now));
             const bestTotal = Math.max(...offers.map(({ quote }) => quote.total));
             for (const [index, offer] of offers.entries()) {
@@ -2434,9 +2648,9 @@
             return { x: (minX + maxX) * 0.5, y: (minY + maxY) * 0.5 };
         }
 
-        function spawnSchool(species, forceMaxDepth = null) {
+        function spawnSchool(species, forceMaxDepth = null, initialPosition = null) {
             const capDepth = forceMaxDepth !== null ? Math.max(4, Math.min(MAX_SEA_DEPTH, forceMaxDepth)) : MAX_SEA_DEPTH;
-            const zone = getSpeciesZoneBounds(species);
+            const zone = initialPosition ? { minX: initialPosition.x - 500, maxX: initialPosition.x + 500, minY: initialPosition.y - 500, maxY: initialPosition.y + 500 } : getSpeciesZoneBounds(species);
             let spawnPt;
             if (species === 'hamsi' || species === 'sardalya') {
                 spawnPt = findMarmaraWaterPoint(1, Math.min(18, capDepth), 42, zone);
@@ -2447,6 +2661,7 @@
             } else {
                 spawnPt = findMarmaraWaterPoint(2, capDepth, 40, zone);
             }
+            if (initialPosition) spawnPt = initialPosition;
             const sx = spawnPt.x;
             const syBase = spawnPt.y;
             const angle = Math.random() * Math.PI * 2;
@@ -2631,6 +2846,8 @@
             for (let i = 0; i < 12; i++) spawnSchool('torik');
             for (let i = 0; i < 18; i++) spawnSchool('sardalya');
             for (let i = 0; i < 21; i++) spawnSchool('hamsi');
+            const starterWater = nearestOpenWater(START_BOAT_POS.x + 500, START_BOAT_POS.y);
+            if (starterWater && Math.hypot(starterWater.x - START_BOAT_POS.x, starterWater.y - START_BOAT_POS.y) < 1500) spawnSchool('sardalya', 18, starterWater);
         }
 
         function startGame() {
@@ -2697,8 +2914,7 @@
 
         loadGameProgress();
             setZoom(typeof INITIAL_BOAT_ZOOM !== 'undefined' ? INITIAL_BOAT_ZOOM : 0.75);
-            cameraFollow = true;
-            clampCamera();
+            centerOnBoat();
             resetNet();
             initWorld();
             overlayModal.classList.add('hidden');
@@ -2718,6 +2934,10 @@
         }
 
         function updateHud() {
+            const now = Date.now();
+            const weather = getWeather(now);
+            document.getElementById('weatherHud').textContent = `${weather.icon} ${weather.name} · ${formatMarketTime(WEATHER_PERIOD_MS - now % WEATHER_PERIOD_MS)}`;
+            document.getElementById('weatherEffects').textContent = `Av ${weatherPercent(weather.catchRate)} · Fiyat ${weatherPercent(weather.priceRate)}`;
             scoreVal.textContent = Math.round(score).toLocaleString('tr-TR') + ' TL';
             fishCountVal.textContent = formatFishAmount('palamut', fishCargo.palamut);
             luferCountVal.textContent = formatFishAmount('lufer', fishCargo.lufer);
@@ -2799,6 +3019,7 @@
 
         function triggerAction() {
             if (phase === 'IDLE') {
+                if (autopilotTarget) cancelVoyage();
                 if (!activeNet) {
                     if (getServicePort() === NET_PORT) openPortShop(NET_PORT);
                     else addFloatingText(boat.x, boat.y - 30, 'Ağcı İskelesi’nden Sardalya Ağı al', '#fcd34d');
@@ -2894,7 +3115,7 @@
                 const depthDifference = Math.max(0, f.trappedDepth - upgrades.depth);
                 const depthKeep = species === 'lufer' && depthDifference > 0
                     ? 0 : 1 - Math.min(0.85, depthDifference * 0.08);
-                const amount = f.pairs * depthKeep * gapKeep * retention;
+                const amount = Math.min(f.pairs, f.pairs * depthKeep * gapKeep * retention * getWeather().catchRate);
                 retainedByFish.set(f, amount);
                 raw[species] += f.pairs;
                 retained[species] += amount;
@@ -3055,14 +3276,16 @@
             } else {
                 let inputX = joystick.dx;
                 let inputY = joystick.dy;
+                if (joystick.active && autopilotTarget) cancelVoyage();
                 if (!joystick.active && autopilotTarget) {
                     const dx = autopilotTarget.x - boat.x;
                     const dy = autopilotTarget.y - boat.y;
-                    if (Math.hypot(dx, dy) < 45) autopilotTarget = null;
+                    if (Math.hypot(dx, dy) < 20) { voyageRoute.shift(); autopilotTarget = voyageRoute[0] || null; if (!autopilotTarget) cancelVoyage('Varış noktasına ulaşıldı'); }
                     else { inputX = dx / Math.hypot(dx, dy); inputY = dy / Math.hypot(dx, dy); }
                 }
                 const mag = Math.hypot(inputX, inputY);
                 if (mag > 0.08 && fuel > 0) {
+                    if (joystick.active && !mapPan.active) cameraFollow = true;
                     const targetAngle = Math.atan2(inputY, inputX);
                     let diff = targetAngle - boat.angle;
                     while (diff > Math.PI) diff -= Math.PI * 2;
@@ -3073,6 +3296,7 @@
 
                     fuel = Math.max(0, fuel - getFuelBurnPerSecond(throttle) * dt);
                     if (fuel === 0) {
+                        if (autopilotTarget) cancelVoyage();
                         boat.speed = 0;
                         addFloatingText(boat.x, boat.y - 34, 'Mazot bitti! Yardımcı çağır', '#f87171');
                         saveGameProgress();
@@ -3101,7 +3325,7 @@
                 boat.y += Math.sin(boat.angle) * boat.speed * dt;
                 boat.x = Math.max(30, Math.min(worldWidth - 30, boat.x));
                 boat.y = Math.max(30, Math.min(worldHeight - 30, boat.y));
-                keepInWater(boat, previousX, previousY);
+                if (keepInWater(boat, previousX, previousY) && autopilotTarget) cancelVoyage('Rota kıyıda durduruldu');
             }
 
             if (phase === 'DEPLOYING') {
@@ -3218,9 +3442,6 @@
             floatingTexts = floatingTexts.filter(ft => ft.life > 0);
 
             // Harita otomatik olarak tekneyi takip etsin (manuel sürükleme dışındayken)
-            if (joystick.active || autopilotTarget || Math.abs(boat.speed) > 5) {
-                cameraFollow = true;
-            }
             if (cameraFollow && !mapPan.active) {
                 const targetX = boat.x - (viewW / camera.zoom) / 2;
                 const targetY = boat.y - (viewH / camera.zoom) / 2;
@@ -3230,6 +3451,7 @@
             }
 
             clampCamera();
+            updateReturnBoatButton();
 
             updateHud();
         }
@@ -3408,7 +3630,138 @@
             ctx.fill();
         }
 
+        // Her tesis kıyı yönüne göre döner; servis alanı ve yanaşma koordinatları değişmez.
+        function drawServicePort(port) {
+            const angle = Math.atan2(port.y - port.shoreY, port.x - port.shoreX);
+            const length = Math.hypot(port.x - port.shoreX, port.y - port.shoreY);
+            ctx.save();
+            ctx.translate(port.shoreX, port.shoreY);
+            ctx.rotate(angle);
+
+            // İskele ve bağlama babaları.
+            ctx.fillStyle = '#3f3028';
+            ctx.fillRect(-8, -21, length * 0.72 + 16, 42);
+            ctx.fillStyle = '#b98b5e';
+            ctx.fillRect(-4, -16, length * 0.72 + 8, 32);
+            ctx.strokeStyle = '#805c40';
+            ctx.lineWidth = 2;
+            for (let x = 6; x < length * 0.72; x += 13) {
+                ctx.beginPath(); ctx.moveTo(x, -16); ctx.lineTo(x, 16); ctx.stroke();
+            }
+            ctx.fillStyle = '#263544';
+            for (const x of [10, length * 0.6]) {
+                ctx.beginPath(); ctx.arc(x, -14, 3, 0, Math.PI * 2); ctx.arc(x, 14, 3, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // Kıyıdaki bina, her limanın faaliyetini yansıtan bir çatıya sahiptir.
+            const building = (roof, wall, width = 70) => {
+                ctx.fillStyle = '#253442'; ctx.fillRect(-36, -width / 2 - 3, 55, width + 6);
+                ctx.fillStyle = wall; ctx.fillRect(-32, -width / 2, 48, width);
+                ctx.fillStyle = roof; ctx.fillRect(-35, -width / 2, 30, width);
+                ctx.fillStyle = '#e8f4f3';
+                for (let y = -width / 2 + 8; y < width / 2 - 4; y += 18) ctx.fillRect(2, y, 8, 8);
+            };
+            const crate = (x, y, color) => {
+                ctx.fillStyle = '#263746'; ctx.fillRect(x - 1, y - 1, 17, 15);
+                ctx.fillStyle = color; ctx.fillRect(x, y, 15, 13);
+                ctx.strokeStyle = '#ffffff88'; ctx.lineWidth = 1; ctx.strokeRect(x + 3, y + 3, 9, 7);
+            };
+            const circle = (x, y, radius, color) => {
+                ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
+            };
+            if (port.id === 'west') {
+                building('#b45336', '#f1dfbb', 66);
+                for (let i = 0; i < 3; i++) crate(24 + i * 17, -28, '#d69c49');
+                ctx.fillStyle = '#facc15'; ctx.fillRect(28, 20, 35, 5);
+            } else if (port.id === 'hall') {
+                building('#158f80', '#d9f1e7', 96);
+                for (let i = 0; i < 4; i++) crate(25 + i * 16, -37, i % 2 ? '#60a5a0' : '#9ed8c4');
+                for (let i = 0; i < 3; i++) crate(32 + i * 17, 25, '#c5e4d9');
+            } else if (port.id === 'east') {
+                building('#9f496b', '#f4d8cc', 78);
+                for (let i = 0; i < 3; i++) crate(25 + i * 17, 23, '#c27883');
+                ctx.fillStyle = '#eab56a'; ctx.fillRect(32, -33, 42, 10);
+                ctx.fillStyle = '#fff0cf'; ctx.fillRect(38, -30, 8, 4); ctx.fillRect(54, -30, 8, 4);
+            } else if (port.type === 'ice') {
+                building('#3286aa', '#d8f4fa', 68);
+                for (let i = 0; i < 3; i++) crate(26 + i * 17, -27, '#9ee9f4');
+                ctx.strokeStyle = '#e3fbff'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(52, 17); ctx.lineTo(52, 35); ctx.moveTo(43, 26); ctx.lineTo(61, 26); ctx.moveTo(46, 20); ctx.lineTo(58, 32); ctx.moveTo(58, 20); ctx.lineTo(46, 32); ctx.stroke();
+            } else if (port.type === 'coop') {
+                building('#ad6343', '#f6e4c1', 74);
+                circle(37, -27, 10, '#a4774f'); circle(58, -27, 10, '#a4774f');
+                circle(37, -27, 6, '#ddbd80'); circle(58, -27, 6, '#ddbd80');
+                ctx.fillStyle = '#ebc46e'; ctx.fillRect(28, 23, 40, 9);
+            } else if (port.type === 'nets') {
+                building('#287e83', '#d3e5d9', 64);
+                ctx.strokeStyle = '#d6e4c5'; ctx.lineWidth = 2;
+                for (let i = 0; i < 4; i++) {
+                    ctx.beginPath(); ctx.moveTo(28 + i * 12, -32); ctx.lineTo(48 + i * 12, -17); ctx.moveTo(28 + i * 12, -17); ctx.lineTo(48 + i * 12, -32); ctx.stroke();
+                }
+                circle(45, 29, 12, '#365d62'); circle(45, 29, 7, '#b7ded4'); circle(45, 29, 3, '#365d62');
+            } else if (port.type === 'yard') {
+                building('#67558f', '#d8d0c2', 94);
+                ctx.strokeStyle = '#e6b65f'; ctx.lineWidth = 6;
+                ctx.beginPath(); ctx.moveTo(35, -35); ctx.lineTo(35, -72); ctx.lineTo(76, -72); ctx.lineTo(76, -55); ctx.stroke();
+                ctx.strokeStyle = '#374151'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(76, -55); ctx.lineTo(76, -42); ctx.stroke();
+                ctx.fillStyle = '#475569'; ctx.fillRect(28, 24, 46, 7);
+                ctx.fillStyle = '#c6a56f'; ctx.fillRect(37, 19, 28, 5);
+            }
+            ctx.restore();
+
+            // İşaret daima okunur kalır ve teknenin yanaşma alanını gösterir.
+            ctx.save();
+            ctx.beginPath(); ctx.arc(port.x, port.y, PORT_RADIUS, 0, Math.PI * 2);
+            ctx.fillStyle = port === marketTarget ? 'rgba(6,95,70,0.22)' : 'rgba(15,23,42,0.12)';
+            ctx.fill();
+            ctx.strokeStyle = port.color; ctx.lineWidth = 2; ctx.setLineDash([8, 7]); ctx.stroke(); ctx.setLineDash([]);
+            ctx.font = 'bold 19px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            const labelWidth = ctx.measureText(port.sign).width + 24;
+            ctx.fillStyle = '#0f172ae6'; ctx.fillRect(port.x - labelWidth / 2, port.y - 13, labelWidth, 26);
+            ctx.fillStyle = port.color; ctx.fillText(port.sign, port.x, port.y);
+            ctx.restore();
+        }
+
+        // Yağış ekran koordinatlarında çizilir; yakınlaştırmadan etkilenmez.
+        function drawWeatherEffects(weather, time) {
+            const rain = weather.name === 'Yağmurlu';
+            const snow = weather.name === 'Karlı';
+            if (!rain && !snow) return;
+            ctx.save();
+            ctx.fillStyle = rain ? 'rgba(28, 50, 68, 0.12)' : 'rgba(210, 229, 240, 0.09)';
+            ctx.fillRect(0, 0, viewW, viewH);
+            const count = Math.min(rain ? 200 : 130, Math.ceil(viewW * viewH / (rain ? 5500 : 8500)));
+            ctx.beginPath();
+            for (let i = 0; i < count; i++) {
+                const seedX = (i * 137.51) % 1;
+                const seedY = (i * 73.37) % 1;
+                const speed = rain ? 420 + (i % 5) * 35 : 35 + (i % 5) * 9;
+                const y = (seedY * (viewH + 30) + time * speed) % (viewH + 30) - 15;
+                const x = (seedX * (viewW + 40) + time * (rain ? -75 : 12) + (snow ? Math.sin(time * 1.5 + i) * 12 : 0) + viewW * 100) % (viewW + 40) - 20;
+                if (rain) {
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x - 5, y + 15);
+                } else {
+                    ctx.moveTo(x + 1.5 + i % 2, y);
+                    ctx.arc(x, y, 1.5 + i % 2, 0, Math.PI * 2);
+                }
+            }
+            if (rain) {
+                ctx.strokeStyle = 'rgba(204, 231, 250, 0.7)';
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
         function draw() {
+            const weather = getWeather();
+            const windy = weather.name === 'Rüzgarlı';
+            const time = performance.now() / 1000;
             ctx.fillStyle = '#3f8db8';
             ctx.fillRect(0, 0, viewW, viewH);
 
@@ -3423,25 +3776,25 @@
             ctx.restore();
 
             // Açık sularda hafif hareketli dalga parıltıları
-            const waveTime = performance.now() * 0.00035;
+            const waveTime = time * (windy ? 1.8 : 0.35);
             const left = Math.max(0, camera.x - 40);
             const top = Math.max(0, camera.y - 40);
             const right = Math.min(worldWidth, camera.x + viewW / camera.zoom + 40);
             const bottom = Math.min(worldHeight, camera.y + viewH / camera.zoom + 40);
-            const spacing = 220;
+            const spacing = windy ? 140 : 220;
             for (let row = Math.floor(top / spacing); row <= Math.ceil(bottom / spacing); row++) {
                 for (let col = Math.floor(left / spacing); col <= Math.ceil(right / spacing); col++) {
                     const seed = (row * 73 + col * 151) % 97;
                     const x = col * spacing + (row % 2) * 80 + seed;
                     const y = row * spacing + ((col * 29) % 45);
                     if (isInsideLand(x, y)) continue;
-                    const drift = Math.sin(waveTime + row * 0.7 + col * 0.35) * 8;
-                    const length = 22 + ((seed * 13) % 26);
-                    ctx.strokeStyle = `rgba(255, 255, 255, ${0.24 + (seed % 4) * 0.05})`;
-                    ctx.lineWidth = 2;
+                    const drift = Math.sin(waveTime + row * 0.7 + col * 0.35) * (windy ? 22 : 8);
+                    const length = (windy ? 40 : 22) + ((seed * 13) % 26);
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${(windy ? 0.45 : 0.24) + (seed % 4) * 0.05})`;
+                    ctx.lineWidth = windy ? 3 : 2;
                     ctx.beginPath();
                     ctx.moveTo(x + drift, y);
-                    ctx.quadraticCurveTo(x + length / 2 + drift, y - 3, x + length + drift, y);
+                    ctx.quadraticCurveTo(x + length / 2 + drift, y - (windy ? 12 : 3), x + length + drift, y);
                     ctx.stroke();
                 }
             }
@@ -3613,37 +3966,7 @@
             }
             ctx.restore();
 
-            ctx.save();
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.font = 'bold 22px Inter, sans-serif';
-            ctx.lineCap = 'butt';
-            for (const port of SERVICE_PORTS) {
-                ctx.beginPath();
-                ctx.moveTo(port.shoreX, port.shoreY);
-                ctx.lineTo(
-                    port.shoreX + (port.x - port.shoreX) * 0.6,
-                    port.shoreY + (port.y - port.shoreY) * 0.6
-                );
-                ctx.strokeStyle = '#422719';
-                ctx.lineWidth = 32;
-                ctx.stroke();
-                ctx.strokeStyle = '#b78a57';
-                ctx.lineWidth = 24;
-                ctx.stroke();
-
-
-                ctx.fillStyle = port === marketTarget ? '#065f46cc' : '#0f172a99';
-                ctx.strokeStyle = port.color;
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.arc(port.x, port.y, PORT_RADIUS, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-                ctx.fillStyle = port.color;
-                ctx.fillText(port.sign, port.x, port.y);
-            }
-            ctx.restore();
+            for (const port of SERVICE_PORTS) drawServicePort(port);
 
             if (net.points.length > 0) {
                 ctx.save();
@@ -3729,6 +4052,7 @@
             }
 
             ctx.restore();
+            drawWeatherEffects(weather, time);
             drawSonar();
         }
 
@@ -3736,7 +4060,11 @@
             if (!lastTime) lastTime = ts;
             const dt = Math.min(0.05, (ts - lastTime) / 1000);
             lastTime = ts;
-            update(dt);
+            const nearPort = isNearDock() || SERVICE_PORTS.some(port => Math.hypot(boat.x - port.x, boat.y - port.y) < PORT_RADIUS * 2);
+            const steps = autopilotTarget && phase === 'IDLE' && !isTowing && !nearPort && canUseGameplayControls() ? voyageSpeed : 1;
+            for (let i = 0; i < steps; i++) update(dt);
+            if (!autopilotTarget && !voyagePanel.classList.contains('hidden')) cancelVoyage();
+            updateVoyageInfo();
             draw();
             requestAnimationFrame(loop);
         }
@@ -3768,8 +4096,7 @@
         initWorld();
         const INITIAL_BOAT_ZOOM = 0.75;
         setZoom(INITIAL_BOAT_ZOOM);
-        cameraFollow = true;
-        clampCamera();
+        centerOnBoat();
         window.onload = () => {
             resize();
             requestAnimationFrame(loop);
