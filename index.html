@@ -72,6 +72,8 @@
             <div class="w-px h-8 bg-slate-600/70"></div>
             <div><div class="text-[11px] sm:text-xs text-sky-300 font-semibold uppercase tracking-wider">Hamsi</div><div id="hamsiCountVal" class="text-base sm:text-xl font-extrabold text-sky-100 leading-tight">0 kg</div></div>
             <div class="w-px h-8 bg-slate-600/70"></div>
+            <div><div class="text-[11px] sm:text-xs text-violet-300 font-semibold uppercase tracking-wider">Aktif ağ</div><div id="activeNetVal" class="text-base sm:text-xl font-extrabold text-violet-100 leading-tight">Standart</div></div>
+            <div class="w-px h-8 bg-slate-600/70"></div>
             <div>
                 <div class="text-[11px] sm:text-xs text-cyan-300 font-semibold uppercase tracking-wider">Derinlik</div>
                 <div id="depthVal" class="text-base sm:text-xl font-extrabold text-cyan-200 leading-tight">0 kulaç</div>
@@ -112,7 +114,22 @@
                     <button id="closeShopBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white text-xs font-bold">Kapat</button>
                 </div>
             </div>
-            <div class="space-y-3 text-left">
+            <nav class="grid grid-cols-3 gap-2 mb-3" aria-label="Liman hizmetleri">
+                <button type="button" data-shop-tab="yard" class="shop-tab rounded-lg bg-violet-700 px-2 py-2 text-xs font-bold text-white">Tersane</button>
+                <button type="button" data-shop-tab="nets" class="shop-tab rounded-lg bg-slate-700 px-2 py-2 text-xs font-bold text-white">Ağcı</button>
+                <button type="button" data-shop-tab="market" class="shop-tab rounded-lg bg-slate-700 px-2 py-2 text-xs font-bold text-white">Balık Hali</button>
+            </nav>
+            <section id="marketShop" class="hidden mb-3 rounded-2xl border border-emerald-500/30 bg-slate-800/90 p-3" aria-label="Balık hali">
+                <p id="marketDate" class="mb-2 text-xs font-semibold text-emerald-300"></p>
+                <div id="marketRows" class="space-y-1 text-xs text-slate-200"></div>
+                <button id="sellCatchBtn" type="button" class="mt-3 w-full rounded-xl bg-emerald-400 px-3 py-2.5 text-xs font-extrabold text-slate-950 disabled:bg-slate-700 disabled:text-slate-300">Balıkları Sat</button>
+                <p id="marketStatus" class="mt-2 text-xs text-emerald-200" role="status"></p>
+            </section>
+            <section id="netShop" class="hidden mb-3 rounded-2xl border border-cyan-500/30 bg-slate-800/90 p-3" aria-label="Ağcı iskelesi">
+                <h3 class="mb-2 text-sm font-bold text-cyan-200">Ağ kataloğu</h3>
+                <div id="netCatalog" class="space-y-2"></div>
+            </section>
+            <div id="yardShop" class="space-y-3 text-left">
                 <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-3 flex items-center justify-between gap-2">
                     <div>
                         <div class="text-xs font-bold text-white">Ağ Boyu</div>
@@ -176,6 +193,7 @@
 
     <!-- Aksiyon Butonları -->
     <div id="actionGroup" class="absolute bottom-6 right-5 z-30 flex flex-col items-end gap-2">
+        <button id="portShopBtn" type="button" class="hidden px-4 py-2.5 rounded-2xl bg-slate-900 border-2 border-sky-300 text-sky-100 font-extrabold text-xs sm:text-sm shadow-2xl active:scale-95">Liman hizmeti</button>
         <button id="rescueBtn" type="button" class="hidden px-4 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm tracking-wide shadow-2xl border-2 transition-all active:scale-95 bg-gradient-to-br from-rose-500 to-red-600 border-rose-200 text-white">
             🛟 YARDIMCI ÇAĞIR (50.000 TL)
         </button>
@@ -261,12 +279,14 @@
         const torikCountVal = document.getElementById('torikCountVal');
         const sardalyaCountVal = document.getElementById('sardalyaCountVal');
         const hamsiCountVal = document.getElementById('hamsiCountVal');
+        const activeNetVal = document.getElementById('activeNetVal');
         const depthVal = document.getElementById('depthVal');
         const fuelVal = document.getElementById('fuelVal');
         const actionBtn = document.getElementById('actionBtn');
         const statusBadge = document.getElementById('statusBadge');
         const refuelBtn = document.getElementById('refuelBtn');
         const rescueBtn = document.getElementById('rescueBtn');
+        const portShopBtn = document.getElementById('portShopBtn');
 
         const shopToggleBtn = document.getElementById('shopToggleBtn');
         const soundToggleBtn = document.getElementById('soundToggleBtn');
@@ -283,6 +303,15 @@
         const buyBoatBtn = document.getElementById('buyBoatBtn');
         const buyEngineBtn = document.getElementById('buyEngineBtn');
         const buyTankBtn = document.getElementById('buyTankBtn');
+        const marketShop = document.getElementById('marketShop');
+        const marketDate = document.getElementById('marketDate');
+        const marketRows = document.getElementById('marketRows');
+        const sellCatchBtn = document.getElementById('sellCatchBtn');
+        const marketStatus = document.getElementById('marketStatus');
+        const netShop = document.getElementById('netShop');
+        const netCatalog = document.getElementById('netCatalog');
+        const yardShop = document.getElementById('yardShop');
+        const shopTabs = [...document.querySelectorAll('.shop-tab')];
 
         const joystickZone = document.getElementById('joystickZone');
         const joystickKnob = document.getElementById('joystickKnob');
@@ -364,6 +393,12 @@
             y: 5820 * VECTOR_SCALE,
             width: 170, height: 52, refuelRadius: 145
         };
+        const PORT_RADIUS = 190 * VECTOR_SCALE;
+        const PORTS = [
+            { type: 'nets', name: 'Marmara Ağcı İskelesi', sign: 'AĞCI', x: 5179 * VECTOR_SCALE, y: 2715 * VECTOR_SCALE, color: '#67e8f9' },
+            { type: 'market', name: 'Avşa Balık Hali', sign: 'BALIK HALİ', x: 4023 * VECTOR_SCALE, y: 4511 * VECTOR_SCALE, color: '#6ee7b7' },
+            { type: 'yard', name: 'Balıklı Tersanesi', sign: 'TERSANE', x: 6462 * VECTOR_SCALE, y: 5825 * VECTOR_SCALE, color: '#c4b5fd' }
+        ];
         const START_BOAT_POS = {
             x: DOCK.x - 165,
             y: DOCK.y - 45,
@@ -430,7 +465,7 @@
             const extraNetBoy = netBoyCount - 3;
             const extraDepth = netDepthKulac - 8;
             const extraBoat = boatLengthMeters - 8;
-            const multiplier = Math.pow(1.1, extraNetBoy + extraDepth + extraBoat);
+            const multiplier = Math.pow(1.1, extraNetBoy + extraDepth + extraBoat) * (NET_TYPES[activeNet]?.capacityFactor || 1);
             maxCatchPerHaul = Math.round(1000 * multiplier);
         }
 
@@ -477,28 +512,58 @@
               ]
             : [];
 
+        // Keskin poligon köşelerini yumuşak ve doğal kıyı kıvrımlarına dönüştür (Chaikin + quadraticCurveTo)
+        function smoothClosedPolygon(pts, iterations = 2) {
+            let cur = pts;
+            for (let it = 0; it < iterations; it++) {
+                const next = [];
+                const n = cur.length;
+                for (let i = 0; i < n; i++) {
+                    const a = cur[i];
+                    const b = cur[(i + 1) % n];
+                    next.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+                    next.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+                }
+                cur = next;
+            }
+            return cur;
+        }
+
+        function traceSmoothClosedPath(path, pts) {
+            const n = pts.length;
+            if (n < 3) return;
+            const startX = (pts[n - 1][0] + pts[0][0]) * 0.5;
+            const startY = (pts[n - 1][1] + pts[0][1]) * 0.5;
+            path.moveTo(startX, startY);
+            for (let i = 0; i < n; i++) {
+                const cur = pts[i];
+                const nxt = pts[(i + 1) % n];
+                path.quadraticCurveTo(cur[0], cur[1], (cur[0] + nxt[0]) * 0.5, (cur[1] + nxt[1]) * 0.5);
+            }
+            path.closePath();
+        }
+
         if (marmaraVectorData) {
             for (const rawPts of marmaraVectorData.landPolys) {
                 if (rawPts.length < 3) continue;
-                const pts = rawPts.map(([x, y]) => [x * VECTOR_SCALE, y * VECTOR_SCALE]);
+                const scaled = rawPts.map(([x, y]) => [x * VECTOR_SCALE, y * VECTOR_SCALE]);
+                const pts = smoothClosedPolygon(scaled, 2);
                 let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-                vectorLandPath.moveTo(pts[0][0], pts[0][1]);
                 for (let i = 0; i < pts.length; i++) {
                     const px = pts[i][0], py = pts[i][1];
                     if (px < minX) minX = px;
                     if (px > maxX) maxX = px;
                     if (py < minY) minY = py;
                     if (py > maxY) maxY = py;
-                    if (i > 0) vectorLandPath.lineTo(px, py);
                 }
-                vectorLandPath.closePath();
+                traceSmoothClosedPath(vectorLandPath, pts);
                 vectorLandEntries.push({ pts, minX, maxX, minY, maxY });
             }
             for (const rawPts of marmaraVectorData.greenPolys) {
                 if (rawPts.length < 3) continue;
-                vectorGreenPath.moveTo(rawPts[0][0] * VECTOR_SCALE, rawPts[0][1] * VECTOR_SCALE);
-                for (let i = 1; i < rawPts.length; i++) vectorGreenPath.lineTo(rawPts[i][0] * VECTOR_SCALE, rawPts[i][1] * VECTOR_SCALE);
-                vectorGreenPath.closePath();
+                const scaled = rawPts.map(([x, y]) => [x * VECTOR_SCALE, y * VECTOR_SCALE]);
+                const pts = smoothClosedPolygon(scaled, 2);
+                traceSmoothClosedPath(vectorGreenPath, pts);
             }
         }
 
@@ -729,6 +794,10 @@
             return Math.hypot(boat.x - DOCK.x, boat.y - (DOCK.y + DOCK.height * 0.6)) <= DOCK.refuelRadius;
         }
 
+        function getServicePort() {
+            return PORTS.find(port => Math.hypot(boat.x - port.x, boat.y - port.y) <= PORT_RADIUS) || null;
+        }
+
         // --- Ses Efektleri ---
         let audioCtx = null;
         let soundEnabled = localStorage.getItem('tekneVoliSoundEnabled') !== 'false';
@@ -828,6 +897,15 @@
         let totalTorikPairs = 0;
         let totalSardalyaKg = 0;
         let totalHamsiKg = 0;
+        const NET_TYPES = {
+            standard: { name: 'Standart', price: 0, capacityFactor: 1, color: '#e2e8f0', description: 'Dengeli başlangıç ağı.' },
+            palamut: { name: 'Palamut ağı', price: 90000, capacityFactor: 1.2, color: '#7dd3fc', description: 'Av kapasitesi %20 artar.' },
+            lufer: { name: 'Lüfer ağı', price: 160000, capacityFactor: 1.3, color: '#fde047', description: 'Av kapasitesi %30 artar.' },
+            torik: { name: 'Torik ağı', price: 300000, capacityFactor: 1.5, color: '#fda4af', description: 'Av kapasitesi %50 artar.' }
+        };
+        let ownedNets = ['standard'];
+        let activeNet = 'standard';
+        let displayedMarketDay = null;
 
         const SPECIES_CONFIG = {
             palamut: {
@@ -987,6 +1065,8 @@
                     totalTorikPairs: Math.round(totalTorikPairs),
                     totalSardalyaKg: Math.round(totalSardalyaKg),
                     totalHamsiKg: Math.round(totalHamsiKg),
+                    ownedNets,
+                    activeNet,
                     netBoyCount,
                     netDepthKulac,
                     boatLengthMeters,
@@ -1021,6 +1101,9 @@
                 totalTorikPairs = Number.isFinite(d.totalTorikPairs) ? Math.max(0, d.totalTorikPairs) : 0;
                 totalSardalyaKg = Number.isFinite(d.totalSardalyaKg) ? Math.max(0, d.totalSardalyaKg) : 0;
                 totalHamsiKg = Number.isFinite(d.totalHamsiKg) ? Math.max(0, d.totalHamsiKg) : 0;
+                ownedNets = Array.isArray(d.ownedNets) ? [...new Set(d.ownedNets.filter(key => Object.hasOwn(NET_TYPES, key)))] : ['standard'];
+                if (!ownedNets.includes('standard')) ownedNets.unshift('standard');
+                activeNet = ownedNets.includes(d.activeNet) ? d.activeNet : 'standard';
                 netBoyCount = Number.isFinite(d.netBoyCount) ? Math.max(3, Math.min(6, d.netBoyCount)) : 3;
                 netDepthKulac = Number.isFinite(d.netDepthKulac) ? Math.max(8, Math.min(18, d.netDepthKulac)) : 8;
                 boatLengthMeters = Number.isFinite(d.boatLengthMeters) ? Math.max(8, Math.min(12, d.boatLengthMeters)) : 8;
@@ -1057,6 +1140,8 @@
             totalTorikPairs = 0;
             totalSardalyaKg = 0;
             totalHamsiKg = 0;
+            ownedNets = ['standard'];
+            activeNet = 'standard';
             netBoyCount = 3;
             netDepthKulac = 8;
             boatLengthMeters = 8;
@@ -1278,9 +1363,107 @@
                 : 'px-3 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-[11px] transition active:scale-95';
         }
 
+        function getMarketDay(date = new Date()) {
+            return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+        }
+
+        function getMarketQuote(day = getMarketDay()) {
+            const stock = {
+                palamut: totalPairs, lufer: totalLufer, torik: totalTorikPairs,
+                sardalya: totalSardalyaKg, hamsi: totalHamsiKg
+            };
+            const rows = Object.entries(SPECIES_CONFIG).map(([key, info], index) => {
+                const rate = 80 + (((day * (11 + index * 6) + index * 13) % 41) + 41) % 41;
+                return { key, name: ({ palamut: 'Palamut', lufer: 'Lüfer', torik: 'Torik', sardalya: 'Sardalya', hamsi: 'Hamsi' })[key],
+                    quantity: stock[key], unit: info.unit === 'pair' ? 'çift' : info.unit === 'piece' ? 'adet' : 'kg',
+                    price: Math.round(info.price * rate / 100) };
+            });
+            return { rows, total: rows.reduce((sum, row) => sum + row.quantity * row.price, 0) };
+        }
+
+        function renderFishMarket(date = new Date()) {
+            displayedMarketDay = getMarketDay(date);
+            const { rows, total } = getMarketQuote(displayedMarketDay);
+            marketDate.textContent = `${date.toLocaleDateString('tr-TR', { dateStyle: 'long' })} · Günün fiyatları`;
+            marketRows.replaceChildren();
+            for (const row of rows) {
+                const line = document.createElement('div');
+                line.className = 'flex justify-between gap-2 border-b border-slate-700 py-1';
+                line.textContent = `${row.name}: ${row.quantity.toLocaleString('tr-TR')} ${row.unit} · ${row.price.toLocaleString('tr-TR')} TL/${row.unit}`;
+                marketRows.append(line);
+            }
+            sellCatchBtn.disabled = total <= 0;
+            sellCatchBtn.textContent = total > 0 ? `Tümünü sat · ${total.toLocaleString('tr-TR')} TL` : 'Satılacak balık yok';
+        }
+
+        function renderNetCatalog() {
+            netCatalog.replaceChildren();
+            for (const [key, type] of Object.entries(NET_TYPES)) {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 rounded-xl border border-slate-700 p-2';
+                const info = document.createElement('div');
+                info.innerHTML = `<strong class="text-white">${type.name}</strong><div class="text-[11px] text-slate-400">${type.description}</div>`;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'rounded-lg px-2 py-2 text-[11px] font-bold';
+                if (ownedNets.includes(key)) {
+                    button.textContent = activeNet === key ? 'Aktif' : 'Kullan';
+                    button.disabled = activeNet === key;
+                    button.classList.add('bg-cyan-500', 'text-slate-950');
+                    button.addEventListener('click', () => {
+                        activeNet = key; recalculateCapacity(); updateHud(); updateShopUI(); renderNetCatalog(); saveGameProgress();
+                    });
+                } else {
+                    button.textContent = `${type.price.toLocaleString('tr-TR')} TL`;
+                    button.disabled = score < type.price;
+                    button.classList.add(button.disabled ? 'bg-slate-700' : 'bg-amber-400', 'text-slate-950');
+                    button.addEventListener('click', () => {
+                        if (ownedNets.includes(key) || score < type.price) return;
+                        score -= type.price; ownedNets.push(key); activeNet = key;
+                        recalculateCapacity(); updateHud(); updateShopUI(); renderNetCatalog(); saveGameProgress(); sfx.catch();
+                    });
+                }
+                row.append(info, button); netCatalog.append(row);
+            }
+        }
+
+        function selectShopTab(section) {
+            yardShop.classList.toggle('hidden', section !== 'yard');
+            netShop.classList.toggle('hidden', section !== 'nets');
+            marketShop.classList.toggle('hidden', section !== 'market');
+            for (const tab of shopTabs) {
+                const selected = tab.dataset.shopTab === section;
+                tab.classList.toggle('bg-violet-700', selected);
+                tab.classList.toggle('bg-slate-700', !selected);
+            }
+            if (section === 'nets') renderNetCatalog();
+            if (section === 'market') { marketStatus.textContent = ''; renderFishMarket(); }
+        }
+
+        shopTabs.forEach(tab => tab.addEventListener('click', () => selectShopTab(tab.dataset.shopTab)));
+        sellCatchBtn.addEventListener('click', () => {
+            const day = getMarketDay();
+            if (day !== displayedMarketDay) { renderFishMarket(); marketStatus.textContent = 'Yeni günün fiyatları güncellendi.'; return; }
+            const { total } = getMarketQuote(day);
+            if (total <= 0) return;
+            score += total;
+            totalPairs = 0; totalLufer = 0; totalTorikPairs = 0; totalSardalyaKg = 0; totalHamsiKg = 0;
+            marketStatus.textContent = `Balıklar satıldı. ${total.toLocaleString('tr-TR')} TL eklendi.`;
+            saveGameProgress(); updateHud(); renderFishMarket(); sfx.catch();
+        });
+
+        portShopBtn.addEventListener('click', () => {
+            const port = getServicePort();
+            if (!port) return;
+            ensureAudio(); updateShopUI(); selectShopTab(port.type);
+            shopModal.classList.remove('hidden');
+            shopModal.firstElementChild.scrollTop = 0;
+        });
+
         shopToggleBtn.addEventListener('click', () => {
             ensureAudio();
             updateShopUI();
+            selectShopTab('yard');
             shopModal.classList.remove('hidden');
         });
         closeShopBtn.addEventListener('click', () => shopModal.classList.add('hidden'));
@@ -1666,6 +1849,8 @@
             torikCountVal.textContent = Math.round(totalTorikPairs).toLocaleString('tr-TR') + ' çift';
             sardalyaCountVal.textContent = Math.round(totalSardalyaKg).toLocaleString('tr-TR') + ' kg';
             hamsiCountVal.textContent = Math.round(totalHamsiKg).toLocaleString('tr-TR') + ' kg';
+            activeNetVal.textContent = NET_TYPES[activeNet].name;
+            activeNetVal.style.color = NET_TYPES[activeNet].color;
             depthVal.textContent = `${getDepthAtY(boat.y)} kulaç`;
             fuelVal.textContent = `${Math.ceil(fuel)} / ${fuelCapacity} L`;
             fuelVal.className = fuel <= fuelCapacity * 0.2
@@ -1673,6 +1858,9 @@
                 : 'text-sm sm:text-base font-extrabold text-orange-200 leading-tight';
 
             rescueBtn.classList.toggle('hidden', !(gameState === 'PLAYING' && fuel <= 0 && !isTowing));
+            const nearbyPort = gameState === 'PLAYING' ? getServicePort() : null;
+            portShopBtn.classList.toggle('hidden', !nearbyPort);
+            if (nearbyPort) portShopBtn.textContent = `⚓ ${nearbyPort.name}`;
 
             if (isNearDock()) {
                 const needed = Math.max(0, fuelCapacity - fuel);
@@ -1856,16 +2044,9 @@
             const caughtSardalya = Math.round(sardalyaSurvived * capFactor);
             const caughtHamsi = Math.round(hamsiSurvived * capFactor);
 
-            const earned = caughtPalamut * SPECIES_CONFIG.palamut.price
-                         + caughtLufer * SPECIES_CONFIG.lufer.price
-                         + caughtTorik * SPECIES_CONFIG.torik.price
-                         + caughtSardalya * SPECIES_CONFIG.sardalya.price
-                         + caughtHamsi * SPECIES_CONFIG.hamsi.price;
-
             const totalEscaped = Math.max(0, Math.round(rawPalamut + rawTorik + luferDeepEscaped) - (caughtPalamut + caughtTorik));
 
-            if (earned > 0) {
-                score += earned;
+            if (caughtPalamut + caughtLufer + caughtTorik + caughtSardalya + caughtHamsi > 0) {
                 totalPairs += caughtPalamut;
                 totalLufer += caughtLufer;
                 totalTorikPairs += caughtTorik;
@@ -1876,15 +2057,17 @@
                 if (caughtTorik > 0) parts.push(`${caughtTorik.toLocaleString('tr-TR')} çift torik`);
                 if (caughtLufer > 0) parts.push(`${caughtLufer.toLocaleString('tr-TR')} lüfer`);
                 if (caughtPalamut > 0) parts.push(`${caughtPalamut.toLocaleString('tr-TR')} çift palamut`);
+                if (caughtSardalya > 0) parts.push(`${caughtSardalya.toLocaleString('tr-TR')} kg sardalya`);
+                if (caughtHamsi > 0) parts.push(`${caughtHamsi.toLocaleString('tr-TR')} kg hamsi`);
                 const capNote = capFactor < 1 ? ' (Kapasite dolu!)' : '';
-                addFloatingText(boat.x, boat.y - 32, `+${parts.join(', ')} (+${earned.toLocaleString('tr-TR')} TL)${capNote}`, '#6ee7b7');
+                addFloatingText(boat.x, boat.y - 32, `Avlandı: ${parts.join(', ')}${capNote}`, '#6ee7b7');
             } else {
                 sfx.escape();
                 addFloatingText(boat.x, boat.y - 32, luferDeepEscaped > 0 ? 'Derindeki lüferler ağın altından kaçtı!' : 'Balıklar kaçtı!', '#f87171');
             }
-            if (luferDeepEscaped > 0 && earned > 0) {
+            if (luferDeepEscaped > 0 && caughtPalamut + caughtLufer + caughtTorik + caughtSardalya + caughtHamsi > 0) {
                 addFloatingText(boat.x, boat.y - 12, `${Math.round(luferDeepEscaped).toLocaleString('tr-TR')} lüfer derinlikten kaçtı`, '#fde047');
-            } else if (totalEscaped > 0 && earned > 0) {
+            } else if (totalEscaped > 0 && caughtPalamut + caughtLufer + caughtTorik + caughtSardalya + caughtHamsi > 0) {
                 addFloatingText(boat.x, boat.y - 12, `${totalEscaped.toLocaleString('tr-TR')} çift kaçtı`, '#fbbf24');
             }
 
@@ -2326,6 +2509,25 @@
             // Liman ve Mazot İskelesi Çizimi (Tuzla kuzeybatı koyu)
             ctx.save();
             // İkmal alanı dairesi
+            // Marmara servis iskeleleri: ağcı, balık hali ve tersane.
+            for (const port of PORTS) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+                ctx.strokeStyle = port.color;
+                ctx.lineWidth = Math.max(2, 3 / camera.zoom);
+                ctx.beginPath();
+                ctx.arc(port.x, port.y, 23 / camera.zoom, 0, Math.PI * 2);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = port.color;
+                ctx.font = `800 ${13 / camera.zoom}px Inter, sans-serif`;
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.lineWidth = Math.max(3, 4 / camera.zoom);
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
+                ctx.strokeText(port.sign, port.x, port.y - 39 / camera.zoom);
+                ctx.fillText(port.sign, port.x, port.y - 39 / camera.zoom);
+                ctx.restore();
+            }
+
             ctx.fillStyle = 'rgba(251, 146, 60, 0.14)';
             ctx.strokeStyle = 'rgba(251, 146, 60, 0.72)';
             ctx.lineWidth = 2;
