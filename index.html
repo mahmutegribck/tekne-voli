@@ -90,6 +90,11 @@
                 <div class="text-[10px] text-sky-300 font-semibold uppercase tracking-wider">Buz</div>
                 <div id="iceHud" class="text-sm font-extrabold text-white">Yok</div>
             </div>
+            <div>
+                <div class="text-[10px] text-sky-300 font-semibold uppercase tracking-wider">Hava durumu</div>
+                <div id="weatherHud" class="text-sm font-extrabold text-white" aria-live="polite"></div>
+                <div id="weatherEffects" class="text-[10px] text-sky-200"></div>
+            </div>
 
         </div>
 
@@ -544,6 +549,21 @@
         const MARKET_QUOTE_MS = 35_000;
         const MARKET_PREVIEW_MS = 1_500;
         const MARKET_SWINGS = [-15, -6, 12, 6];
+        const WEATHER_PERIOD_MS = 5 * 60_000;
+        const WEATHER_TYPES = [
+            { name: 'Güneşli', icon: '☀️', catchRate: 1.1, priceRate: 0.95 },
+            { name: 'Yağmurlu', icon: '🌧️', catchRate: 0.9, priceRate: 1.1 },
+            { name: 'Karlı', icon: '🌨️', catchRate: 0.7, priceRate: 1.25 },
+            { name: 'Rüzgarlı', icon: '💨', catchRate: 0.8, priceRate: 1.15 },
+            { name: 'Sakin', icon: '🌊', catchRate: 1.2, priceRate: 0.9 }
+        ];
+        function getWeather(now = Date.now()) {
+            return WEATHER_TYPES[Math.floor(now / WEATHER_PERIOD_MS) % WEATHER_TYPES.length];
+        }
+        function weatherPercent(rate) {
+            const change = Math.round((rate - 1) * 100);
+            return `${change > 0 ? '+' : ''}%${change}`;
+        }
         const COOP_AMOUNTS = { palamut: 30, lufer: 20, torik: 10, sardalya: 2, hamsi: 3 };
         const ICE_PRICE = 250;
         const ICE_PACK_MS = 5 * 60_000;
@@ -2004,7 +2024,7 @@
                 const specialty = species === port.specialty;
                 const rate = 96 + portIndex + swing + (specialty ? 12 : 0)
                     + (promotion ? (specialty ? 27 : 18) : 0);
-                return Math.round(info.price * rate / 100);
+                return Math.round(info.price * rate / 100 * getWeather(now).priceRate);
             });
             return { prices, promotionEnd: promotion ? promotionEnd : 0 };
         }
@@ -2104,7 +2124,7 @@
         });
 
         function renderMarketBoard(now) {
-            marketCycle.textContent = `Piyasa fiyatları ${formatMarketTime(MARKET_PERIOD_MS - now % MARKET_PERIOD_MS)} sonra yenilenir`;
+            marketCycle.textContent = `Piyasa fiyatları ${formatMarketTime(MARKET_PERIOD_MS - now % MARKET_PERIOD_MS)} sonra yenilenir · Hava: ${getWeather(now).name} (fiyat ${weatherPercent(getWeather(now).priceRate)})`;
             const offers = MARKET_PORTS.map(port => getMarketOffer(port, now));
             const bestTotal = Math.max(...offers.map(({ quote }) => quote.total));
             for (const [index, offer] of offers.entries()) {
@@ -2788,6 +2808,10 @@
         }
 
         function updateHud() {
+            const now = Date.now();
+            const weather = getWeather(now);
+            document.getElementById('weatherHud').textContent = `${weather.icon} ${weather.name} · ${formatMarketTime(WEATHER_PERIOD_MS - now % WEATHER_PERIOD_MS)}`;
+            document.getElementById('weatherEffects').textContent = `Av ${weatherPercent(weather.catchRate)} · Fiyat ${weatherPercent(weather.priceRate)}`;
             scoreVal.textContent = Math.round(score).toLocaleString('tr-TR') + ' TL';
             fishCountVal.textContent = formatFishAmount('palamut', fishCargo.palamut);
             luferCountVal.textContent = formatFishAmount('lufer', fishCargo.lufer);
@@ -2964,7 +2988,7 @@
                 const depthDifference = Math.max(0, f.trappedDepth - upgrades.depth);
                 const depthKeep = species === 'lufer' && depthDifference > 0
                     ? 0 : 1 - Math.min(0.85, depthDifference * 0.08);
-                const amount = f.pairs * depthKeep * gapKeep * retention;
+                const amount = Math.min(f.pairs, f.pairs * depthKeep * gapKeep * retention * getWeather().catchRate);
                 retainedByFish.set(f, amount);
                 raw[species] += f.pairs;
                 retained[species] += amount;
@@ -3477,7 +3501,45 @@
             ctx.fill();
         }
 
+        // Yağış ekran koordinatlarında çizilir; yakınlaştırmadan etkilenmez.
+        function drawWeatherEffects(weather, time) {
+            const rain = weather.name === 'Yağmurlu';
+            const snow = weather.name === 'Karlı';
+            if (!rain && !snow) return;
+            ctx.save();
+            ctx.fillStyle = rain ? 'rgba(28, 50, 68, 0.12)' : 'rgba(210, 229, 240, 0.09)';
+            ctx.fillRect(0, 0, viewW, viewH);
+            const count = Math.min(rain ? 200 : 130, Math.ceil(viewW * viewH / (rain ? 5500 : 8500)));
+            ctx.beginPath();
+            for (let i = 0; i < count; i++) {
+                const seedX = (i * 137.51) % 1;
+                const seedY = (i * 73.37) % 1;
+                const speed = rain ? 420 + (i % 5) * 35 : 35 + (i % 5) * 9;
+                const y = (seedY * (viewH + 30) + time * speed) % (viewH + 30) - 15;
+                const x = (seedX * (viewW + 40) + time * (rain ? -75 : 12) + (snow ? Math.sin(time * 1.5 + i) * 12 : 0) + viewW * 100) % (viewW + 40) - 20;
+                if (rain) {
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x - 5, y + 15);
+                } else {
+                    ctx.moveTo(x + 1.5 + i % 2, y);
+                    ctx.arc(x, y, 1.5 + i % 2, 0, Math.PI * 2);
+                }
+            }
+            if (rain) {
+                ctx.strokeStyle = 'rgba(204, 231, 250, 0.7)';
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
         function draw() {
+            const weather = getWeather();
+            const windy = weather.name === 'Rüzgarlı';
+            const time = performance.now() / 1000;
             ctx.fillStyle = '#3f8db8';
             ctx.fillRect(0, 0, viewW, viewH);
 
@@ -3492,25 +3554,25 @@
             ctx.restore();
 
             // Açık sularda hafif hareketli dalga parıltıları
-            const waveTime = performance.now() * 0.00035;
+            const waveTime = time * (windy ? 1.8 : 0.35);
             const left = Math.max(0, camera.x - 40);
             const top = Math.max(0, camera.y - 40);
             const right = Math.min(worldWidth, camera.x + viewW / camera.zoom + 40);
             const bottom = Math.min(worldHeight, camera.y + viewH / camera.zoom + 40);
-            const spacing = 220;
+            const spacing = windy ? 140 : 220;
             for (let row = Math.floor(top / spacing); row <= Math.ceil(bottom / spacing); row++) {
                 for (let col = Math.floor(left / spacing); col <= Math.ceil(right / spacing); col++) {
                     const seed = (row * 73 + col * 151) % 97;
                     const x = col * spacing + (row % 2) * 80 + seed;
                     const y = row * spacing + ((col * 29) % 45);
                     if (isInsideLand(x, y)) continue;
-                    const drift = Math.sin(waveTime + row * 0.7 + col * 0.35) * 8;
-                    const length = 22 + ((seed * 13) % 26);
-                    ctx.strokeStyle = `rgba(255, 255, 255, ${0.24 + (seed % 4) * 0.05})`;
-                    ctx.lineWidth = 2;
+                    const drift = Math.sin(waveTime + row * 0.7 + col * 0.35) * (windy ? 22 : 8);
+                    const length = (windy ? 40 : 22) + ((seed * 13) % 26);
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${(windy ? 0.45 : 0.24) + (seed % 4) * 0.05})`;
+                    ctx.lineWidth = windy ? 3 : 2;
                     ctx.beginPath();
                     ctx.moveTo(x + drift, y);
-                    ctx.quadraticCurveTo(x + length / 2 + drift, y - 3, x + length + drift, y);
+                    ctx.quadraticCurveTo(x + length / 2 + drift, y - (windy ? 12 : 3), x + length + drift, y);
                     ctx.stroke();
                 }
             }
@@ -3798,6 +3860,7 @@
             }
 
             ctx.restore();
+            drawWeatherEffects(weather, time);
             drawSonar();
         }
 
