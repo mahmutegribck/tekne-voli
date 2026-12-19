@@ -499,17 +499,17 @@
         const worldHeight = (vecDataInit ? vecDataInit.worldH : 10215) * VECTOR_SCALE;
         const shoreHeight = 210;
         const FUEL_PRICE_PER_LITER = 80;
-        // Tuzla Adası kuzeybatı koyu - Liman ve Mazot İskelesi (kullanıcının işaretlediği korunaklı koy)
+        // Tuzla Adası kuzeybatı koyu - Liman ve Mazot İskelesi (Paşalimanı harita ölçeği)
         const DOCK = {
-            x: 7025 * VECTOR_SCALE,
-            y: 5820 * VECTOR_SCALE,
-            approachX: 7014 * VECTOR_SCALE,
-            approachY: 5827 * VECTOR_SCALE,
+            x: 9584 * VECTOR_SCALE,
+            y: 9478 * VECTOR_SCALE,
+            approachX: 9460 * VECTOR_SCALE,
+            approachY: 9460 * VECTOR_SCALE,
             width: 170, height: 52, refuelRadius: 145
         };
         const PORT_RADIUS = 110;
 
-        // Kıyı bağlantısı ve yanaşma noktası Marmara vektör haritasının koordinatlarıdır.
+        // Kıyı bağlantısı ve yanaşma noktası Paşalimanı vektör haritasının koordinatlarıdır.
         function coastalPort([shoreX, shoreY], [x, y], details) {
             return {
                 ...details,
@@ -519,23 +519,23 @@
         }
 
         const MARKET_PORTS = [
-            coastalPort([6586, 5578], [6615, 5575], {
+            coastalPort([4578, 5889], [4458, 5859], {
                 id: 'west', type: 'market', name: 'Batı Kooperatifi', sign: 'BATI ALIM', color: '#fcd34d', specialty: 'lufer'
             }),
-            coastalPort([7022, 5924], [7000, 5900], {
+            coastalPort([9296, 10267], [9176, 10227], {
                 id: 'hall', type: 'market', name: 'Balık Hali', sign: 'BALIK HALİ', color: '#6ee7b7', specialty: 'palamut'
             }),
-            coastalPort([7162, 5665], [7150, 5635], {
+            coastalPort([9998, 8862], [9958, 8742], {
                 id: 'east', type: 'market', name: 'Doğu Toptancısı', sign: 'DOĞU ALIM', color: '#f9a8d4', specialty: 'torik'
             })
         ];
-        const ICE_PORT = coastalPort([7116, 5755], [7090, 5750], {
+        const ICE_PORT = coastalPort([9916, 9073], [9796, 9073], {
             type: 'ice', name: 'Buz İskelesi', sign: 'BUZ', color: '#7dd3fc'
         });
-        const COOP_PORT = coastalPort([6692, 5700], [6710, 5680], {
+        const COOP_PORT = coastalPort([2154, 8230], [2034, 8230], {
             type: 'coop', name: 'Kooperatif', sign: 'KOOPERATİF', color: '#f9a8d4'
         });
-        const NET_PORT = coastalPort([6841, 5881], [6828, 5855], {
+        const NET_PORT = coastalPort([6287, 9483], [6287, 9603], {
             type: 'nets', name: 'Ağcı İskelesi', sign: 'AĞCI', color: '#67e8f9'
         });
         const SERVICE_PORTS = [
@@ -543,7 +543,7 @@
             ICE_PORT,
             COOP_PORT,
             NET_PORT,
-            coastalPort([6753, 5834], [6780, 5810], {
+            coastalPort([4671, 9623], [4671, 9743], {
                 type: 'yard', name: 'Tersane', sign: 'TERSANE', color: '#c4b5fd'
             })
         ];
@@ -582,7 +582,7 @@
         const rescueBoat = { x: DOCK.x - 115, y: DOCK.y + 35, angle: Math.PI, active: false };
 
         const SIMPLE_NET_PRICE = 90_000;
-        const STARTING_BALANCE = 75_000;
+        const STARTING_BALANCE = 50_000_000;
         const KG_PER_CRATE = 20;
         const NET_TYPES = {
             sardalya: { name: 'Sardalya Ağı', price: 25_000, color: '#e2e8f0', species: ['sardalya'] },
@@ -865,35 +865,86 @@
         const vectorLandEntries = [];
         const vectorLandPath = new Path2D();
         const vectorGreenPath = new Path2D();
-        const vectorLabels = marmaraVectorData
-            ? [
-                ...marmaraVectorData.labels.map(l => ({ text: l.text, x: l.x * VECTOR_SCALE, y: l.y * VECTOR_SCALE, kind: l.kind })),
-                { text: 'Tuzla', x: 6865 * VECTOR_SCALE, y: 5015 * VECTOR_SCALE, kind: 'town' }
-              ]
+        const vectorLabels = (marmaraVectorData && Array.isArray(marmaraVectorData.labels))
+            ? marmaraVectorData.labels.map(l => ({ text: l.text, x: l.x * VECTOR_SCALE, y: l.y * VECTOR_SCALE, kind: l.kind }))
             : [];
+
+        // Keskin poligon köşelerini yumuşak ve doğal kıyı kıvrımlarına dönüştür (Laplacian + Chaikin + quadraticCurveTo)
+        function relaxClosedPolygon(pts, iterations = 3, strength = 0.36) {
+            let cur = pts;
+            for (let it = 0; it < iterations; it++) {
+                const n = cur.length;
+                const next = new Array(n);
+                for (let i = 0; i < n; i++) {
+                    const prev = cur[(i - 1 + n) % n];
+                    const p = cur[i];
+                    const nxt = cur[(i + 1) % n];
+                    const avgX = (prev[0] + nxt[0]) * 0.5;
+                    const avgY = (prev[1] + nxt[1]) * 0.5;
+                    next[i] = [
+                        p[0] + (avgX - p[0]) * strength,
+                        p[1] + (avgY - p[1]) * strength
+                    ];
+                }
+                cur = next;
+            }
+            return cur;
+        }
+
+        function smoothClosedPolygon(pts, iterations = 2) {
+            let cur = pts;
+            for (let it = 0; it < iterations; it++) {
+                const next = [];
+                const n = cur.length;
+                for (let i = 0; i < n; i++) {
+                    const a = cur[i];
+                    const b = cur[(i + 1) % n];
+                    next.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+                    next.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+                }
+                cur = next;
+            }
+            return cur;
+        }
+
+        function traceSmoothClosedPath(path, pts) {
+            const n = pts.length;
+            if (n < 3) return;
+            const startX = (pts[n - 1][0] + pts[0][0]) * 0.5;
+            const startY = (pts[n - 1][1] + pts[0][1]) * 0.5;
+            path.moveTo(startX, startY);
+            for (let i = 0; i < n; i++) {
+                const cur = pts[i];
+                const nxt = pts[(i + 1) % n];
+                path.quadraticCurveTo(cur[0], cur[1], (cur[0] + nxt[0]) * 0.5, (cur[1] + nxt[1]) * 0.5);
+            }
+            path.closePath();
+        }
 
         if (marmaraVectorData) {
             for (const rawPts of marmaraVectorData.landPolys) {
                 if (rawPts.length < 3) continue;
-                const pts = rawPts.map(([x, y]) => [x * VECTOR_SCALE, y * VECTOR_SCALE]);
+                const scaled = rawPts.map(([x, y]) => [x * VECTOR_SCALE, y * VECTOR_SCALE]);
+                const relaxed = relaxClosedPolygon(scaled, 3, 0.36);
+                const ptsCollision = smoothClosedPolygon(relaxed, 2);
+                const ptsVisual = smoothClosedPolygon(relaxed, 3);
                 let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-                vectorLandPath.moveTo(pts[0][0], pts[0][1]);
-                for (let i = 0; i < pts.length; i++) {
-                    const px = pts[i][0], py = pts[i][1];
+                for (let i = 0; i < ptsCollision.length; i++) {
+                    const px = ptsCollision[i][0], py = ptsCollision[i][1];
                     if (px < minX) minX = px;
                     if (px > maxX) maxX = px;
                     if (py < minY) minY = py;
                     if (py > maxY) maxY = py;
-                    if (i > 0) vectorLandPath.lineTo(px, py);
                 }
-                vectorLandPath.closePath();
-                vectorLandEntries.push({ pts, minX, maxX, minY, maxY });
+                traceSmoothClosedPath(vectorLandPath, ptsVisual);
+                vectorLandEntries.push({ pts: ptsCollision, minX, maxX, minY, maxY });
             }
             for (const rawPts of marmaraVectorData.greenPolys) {
                 if (rawPts.length < 3) continue;
-                vectorGreenPath.moveTo(rawPts[0][0] * VECTOR_SCALE, rawPts[0][1] * VECTOR_SCALE);
-                for (let i = 1; i < rawPts.length; i++) vectorGreenPath.lineTo(rawPts[i][0] * VECTOR_SCALE, rawPts[i][1] * VECTOR_SCALE);
-                vectorGreenPath.closePath();
+                const scaled = rawPts.map(([x, y]) => [x * VECTOR_SCALE, y * VECTOR_SCALE]);
+                const relaxed = relaxClosedPolygon(scaled, 3, 0.36);
+                const ptsVisual = smoothClosedPolygon(relaxed, 3);
+                traceSmoothClosedPath(vectorGreenPath, ptsVisual);
             }
         }
 
@@ -2616,11 +2667,11 @@
         resize();
 
         const SPECIES_ZONES = {
-            palamut: { minX: 0.24, maxX: 0.64, minY: 0.05, maxY: 0.63 }, // Adalar bölgesi
-            lufer:   { minX: 0.24, maxX: 0.64, minY: 0.05, maxY: 0.63 }, // Adalar bölgesi
-            sardalya:{ minX: 0.06, maxX: 0.90, minY: 0.64, maxY: 0.94 }, // Haritanın alt kısmı
-            hamsi:   { minX: 0.06, maxX: 0.90, minY: 0.64, maxY: 0.94 }, // Haritanın alt kısmı
-            torik:   { minX: 0.63, maxX: 0.98, minY: 0.25, maxY: 0.80 }  // Kapıdağ bölgesi
+            palamut: { minX: 0.06, maxX: 0.94, minY: 0.06, maxY: 0.65 }, // Paşalimanı & Koyun Adası çevresi
+            lufer:   { minX: 0.06, maxX: 0.94, minY: 0.06, maxY: 0.65 }, // Paşalimanı & Koyun Adası çevresi
+            sardalya:{ minX: 0.06, maxX: 0.94, minY: 0.68, maxY: 0.96 }, // Haritanın alt kısmı (güney kıyıları)
+            hamsi:   { minX: 0.06, maxX: 0.94, minY: 0.68, maxY: 0.96 }, // Haritanın alt kısmı (güney kıyıları)
+            torik:   { minX: 0.64, maxX: 0.96, minY: 0.14, maxY: 0.72 }  // Doğu açıkları (Kapıdağ tarafı)
         };
 
         function getSpeciesZoneBounds(species) {
@@ -4064,6 +4115,7 @@
             ctx.save();
             ctx.translate(boat.x, boat.y);
             ctx.rotate(boat.angle);
+            ctx.scale(1.45, 1.45);
             drawFishingBoat(ctx, boatLengthMeters);
             ctx.restore();
 
