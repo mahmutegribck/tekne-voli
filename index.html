@@ -133,14 +133,14 @@
             </div>
             <div id="portGuide" class="space-y-2 text-left text-xs text-slate-300">
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-pink-300">Kooperatif</b><br>Balık siparişlerini primli fiyatla teslim et.</div>
-                <p>Kıyıdaki renkli sonar işaretlerine doğru sür. Hizmet almak için iskelenin yanaşma alanına gir.</p>
+                <p>Limanlar Tuzla koyunun iki kıyısına yayılır. Sonardaki renkli işaretleri takip et ve hizmet almak için su üzerindeki yanaşma alanına gir.</p>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-cyan-300">Ağcı İskelesi</b><br>Ağ satın al, değiştir ve her ağın boyunu, derinliğini, kalitesini yükselt.</div>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-orange-300">Mazot İskelesi</b><br>Depoyu doldur. Mazot 80 TL/L.</div>
-                <div class="rounded-xl bg-slate-800 p-3"><b class="text-emerald-300">Balık alıcıları</b><br>Batı Kooperatifi, Balık Hali ve Doğu Toptancısı avını satın alır.
+                <div class="rounded-xl bg-slate-800 p-3"><b class="text-emerald-300">Balık alıcıları</b><br>Batı Kooperatifi batı kıyısında, Balık Hali mazot iskelesinin güneyinde, Doğu Toptancısı koyun kuzeydoğu girişinde.
                     <button id="guideMarketBtn" type="button" class="mt-2 block rounded-lg bg-emerald-300 px-3 py-1.5 font-bold text-slate-950">Fiyatları karşılaştır</button>
                 </div>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-violet-300">Tersane</b><br>Tekneyi, motoru ve mazot deposunu yükselt.</div>
-                <div class="rounded-xl bg-slate-800 p-3"><b class="text-sky-300">Buz İskelesi</b><br>Buz al ve avın tazeliğini koru.</div>
+                <div class="rounded-xl bg-slate-800 p-3"><b class="text-sky-300">Buz İskelesi</b><br>Mazot iskelesinin kuzeyinde buz al ve avın tazeliğini koru.</div>
             </div>
             <section id="iceShop" class="hidden space-y-3 text-xs text-slate-300" aria-label="Buz satışı">
                 <p>Buz eriyene kadar avın tazeliği korunur. Buz, balıkları yeniden tazelemez.</p>
@@ -481,22 +481,48 @@
         const DOCK = {
             x: 7025 * VECTOR_SCALE,
             y: 5820 * VECTOR_SCALE,
+            approachX: 7014 * VECTOR_SCALE,
+            approachY: 5827 * VECTOR_SCALE,
             width: 170, height: 52, refuelRadius: 145
         };
         const PORT_RADIUS = 110;
+
+        // Kıyı bağlantısı ve yanaşma noktası Marmara vektör haritasının koordinatlarıdır.
+        function coastalPort([shoreX, shoreY], [x, y], details) {
+            return {
+                ...details,
+                shoreX: shoreX * VECTOR_SCALE, shoreY: shoreY * VECTOR_SCALE,
+                x: x * VECTOR_SCALE, y: y * VECTOR_SCALE
+            };
+        }
+
         const MARKET_PORTS = [
-            { id: 'west', type: 'market', name: 'Batı Kooperatifi', sign: 'BATI ALIM', x: 6780 * VECTOR_SCALE, y: 5735 * VECTOR_SCALE, color: '#fcd34d', specialty: 'lufer' },
-            { id: 'hall', type: 'market', name: 'Balık Hali', sign: 'BALIK HALİ', x: 6990 * VECTOR_SCALE, y: 5735 * VECTOR_SCALE, color: '#6ee7b7', specialty: 'palamut' },
-            { id: 'east', type: 'market', name: 'Doğu Toptancısı', sign: 'DOĞU ALIM', x: 7130 * VECTOR_SCALE, y: 5660 * VECTOR_SCALE, color: '#f9a8d4', specialty: 'torik' }
+            coastalPort([6586, 5578], [6615, 5575], {
+                id: 'west', type: 'market', name: 'Batı Kooperatifi', sign: 'BATI ALIM', color: '#fcd34d', specialty: 'lufer'
+            }),
+            coastalPort([7022, 5924], [7000, 5900], {
+                id: 'hall', type: 'market', name: 'Balık Hali', sign: 'BALIK HALİ', color: '#6ee7b7', specialty: 'palamut'
+            }),
+            coastalPort([7162, 5665], [7150, 5635], {
+                id: 'east', type: 'market', name: 'Doğu Toptancısı', sign: 'DOĞU ALIM', color: '#f9a8d4', specialty: 'torik'
+            })
         ];
-        const ICE_PORT = { type: 'ice', name: 'Buz İskelesi', sign: 'BUZ', x: 7060 * VECTOR_SCALE, y: 5735 * VECTOR_SCALE, color: '#7dd3fc' };
-        const COOP_PORT = { type: 'coop', name: 'Kooperatif', sign: 'KOOPERATİF', x: 6850 * VECTOR_SCALE, y: 5735 * VECTOR_SCALE, color: '#f9a8d4' };
+        const ICE_PORT = coastalPort([7116, 5755], [7090, 5750], {
+            type: 'ice', name: 'Buz İskelesi', sign: 'BUZ', color: '#7dd3fc'
+        });
+        const COOP_PORT = coastalPort([6692, 5700], [6710, 5680], {
+            type: 'coop', name: 'Kooperatif', sign: 'KOOPERATİF', color: '#f9a8d4'
+        });
         const SERVICE_PORTS = [
             ...MARKET_PORTS,
             ICE_PORT,
             COOP_PORT,
-            { type: 'nets', name: 'Ağcı İskelesi', sign: 'AĞCI', x: 6920 * VECTOR_SCALE, y: 5735 * VECTOR_SCALE, color: '#67e8f9' },
-            { type: 'yard', name: 'Tersane', sign: 'TERSANE', x: 7115 * VECTOR_SCALE, y: 5735 * VECTOR_SCALE, color: '#c4b5fd' }
+            coastalPort([6841, 5881], [6828, 5855], {
+                type: 'nets', name: 'Ağcı İskelesi', sign: 'AĞCI', color: '#67e8f9'
+            }),
+            coastalPort([6753, 5834], [6780, 5810], {
+                type: 'yard', name: 'Tersane', sign: 'TERSANE', color: '#c4b5fd'
+            })
         ];
         const MARKET_PERIOD_MS = 75_000;
         const MARKET_PROMOTION_MS = 45_000;
@@ -1052,7 +1078,7 @@
         }
 
         function isNearDock() {
-            return Math.hypot(boat.x - DOCK.x, boat.y - (DOCK.y + DOCK.height * 0.6)) <= DOCK.refuelRadius;
+            return Math.hypot(boat.x - DOCK.approachX, boat.y - DOCK.approachY) <= DOCK.refuelRadius;
         }
 
         function getServicePort() {
@@ -2899,8 +2925,8 @@
             if (gameState !== 'PLAYING' || !shopModal.classList.contains('hidden')) return;
 
             if (isTowing) {
-                const targetX = DOCK.x;
-                const targetY = DOCK.y + DOCK.height * 0.6 + 24;
+                const targetX = DOCK.approachX;
+                const targetY = DOCK.approachY;
                 const dx = targetX - boat.x;
                 const dy = targetY - boat.y;
                 const dist = Math.hypot(dx, dy);
@@ -3142,8 +3168,8 @@
             sctx.stroke();
 
             // Mazot iskelesi yönü (turuncu işaret)
-            const ddx = DOCK.x - boat.x;
-            const ddy = DOCK.y - boat.y;
+            const ddx = DOCK.approachX - boat.x;
+            const ddy = DOCK.approachY - boat.y;
             const ddist = Math.hypot(ddx, ddy);
             const clampedD = Math.min(ddist, RADAR_RANGE);
             if (ddist > 1) {
@@ -3304,7 +3330,7 @@
             ctx.lineWidth = 2;
             ctx.setLineDash([8, 6]);
             ctx.beginPath();
-            ctx.arc(DOCK.x - 45, DOCK.y, DOCK.refuelRadius, 0, Math.PI * 2);
+            ctx.arc(DOCK.approachX, DOCK.approachY, DOCK.refuelRadius, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
             ctx.setLineDash([]);
@@ -3446,7 +3472,22 @@
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.font = 'bold 22px Inter, sans-serif';
+            ctx.lineCap = 'butt';
             for (const port of SERVICE_PORTS) {
+                ctx.beginPath();
+                ctx.moveTo(port.shoreX, port.shoreY);
+                ctx.lineTo(
+                    port.shoreX + (port.x - port.shoreX) * 0.6,
+                    port.shoreY + (port.y - port.shoreY) * 0.6
+                );
+                ctx.strokeStyle = '#422719';
+                ctx.lineWidth = 32;
+                ctx.stroke();
+                ctx.strokeStyle = '#b78a57';
+                ctx.lineWidth = 24;
+                ctx.stroke();
+
+
                 ctx.fillStyle = port === marketTarget ? '#065f46cc' : '#0f172a99';
                 ctx.strokeStyle = port.color;
                 ctx.lineWidth = 3;
