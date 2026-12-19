@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#082f49">
-    <title>Karadeniz Voli Avı</title>
+    <title>Marmara Voli Avı</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -32,7 +32,9 @@
             width: 100%;
             height: 100%;
             touch-action: none;
+            cursor: grab;
         }
+        #gameCanvas.is-panning { cursor: grabbing; }
         #joystickZone {
             touch-action: none;
         }
@@ -44,47 +46,52 @@
     <canvas id="gameCanvas"></canvas>
 
     <!-- Üst HUD Paneli -->
-    <div id="hudPanel" class="pointer-events-none absolute top-2 left-2 right-2 flex items-start justify-between gap-2 z-20">
-        <div class="flex flex-wrap items-center gap-3 bg-slate-900/75 backdrop-blur-md border border-slate-600/50 rounded-2xl px-3 py-2 shadow-xl">
+    <div id="hudPanel" class="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-3 z-20">
+        <div class="flex flex-wrap items-center gap-4 sm:gap-5 bg-slate-900/80 backdrop-blur-md border border-slate-500/60 rounded-2xl px-5 py-3 shadow-2xl">
             <div>
-                <div class="text-[10px] text-amber-300 font-semibold uppercase tracking-wider">Kazanç</div>
-                <div id="scoreVal" class="text-sm sm:text-base font-extrabold text-white leading-tight">0</div>
+                <div class="text-[11px] sm:text-xs text-amber-300 font-semibold uppercase tracking-wider">Kazanç</div>
+                <div id="scoreVal" class="text-base sm:text-xl font-extrabold text-white leading-tight">0</div>
             </div>
-            <div class="w-px h-6 bg-slate-600/70"></div>
+            <div class="w-px h-8 bg-slate-600/70"></div>
             <div>
-                <div class="text-[10px] text-teal-300 font-semibold uppercase tracking-wider">Palamut</div>
-                <div id="fishCountVal" class="text-sm sm:text-base font-extrabold text-white leading-tight">0 çift</div>
+                <div class="text-[11px] sm:text-xs text-teal-300 font-semibold uppercase tracking-wider">Palamut</div>
+                <div id="fishCountVal" class="text-base sm:text-xl font-extrabold text-white leading-tight">0 çift</div>
             </div>
-            <div class="w-px h-6 bg-slate-600/70"></div>
+            <div class="w-px h-8 bg-slate-600/70"></div>
             <div>
-                <div class="text-[10px] text-yellow-300 font-semibold uppercase tracking-wider">Lüfer</div>
-                <div id="luferCountVal" class="text-sm sm:text-base font-extrabold text-yellow-200 leading-tight">0 adet</div>
+                <div class="text-[11px] sm:text-xs text-yellow-300 font-semibold uppercase tracking-wider">Lüfer</div>
+                <div id="luferCountVal" class="text-base sm:text-xl font-extrabold text-yellow-200 leading-tight">0 adet</div>
             </div>
-            <div class="w-px h-6 bg-slate-600/70"></div>
+            <div class="w-px h-8 bg-slate-600/70"></div>
             <div>
-                <div class="text-[10px] text-rose-300 font-semibold uppercase tracking-wider">Torik</div>
-                <div id="torikCountVal" class="text-sm sm:text-base font-extrabold text-rose-200 leading-tight">0 çift</div>
+                <div class="text-[11px] sm:text-xs text-rose-300 font-semibold uppercase tracking-wider">Torik</div>
+                <div id="torikCountVal" class="text-base sm:text-xl font-extrabold text-rose-200 leading-tight">0 çift</div>
             </div>
-            <div class="w-px h-6 bg-slate-600/70"></div>
+            <div class="w-px h-8 bg-slate-600/70"></div>
+            <div><div class="text-[11px] sm:text-xs text-slate-300 font-semibold uppercase tracking-wider">Sardalya</div><div id="sardalyaCountVal" class="text-base sm:text-xl font-extrabold text-slate-100 leading-tight">0 kg</div></div>
+            <div class="w-px h-8 bg-slate-600/70"></div>
+            <div><div class="text-[11px] sm:text-xs text-sky-300 font-semibold uppercase tracking-wider">Hamsi</div><div id="hamsiCountVal" class="text-base sm:text-xl font-extrabold text-sky-100 leading-tight">0 kg</div></div>
+            <div class="w-px h-8 bg-slate-600/70"></div>
             <div>
-                <div class="text-[10px] text-cyan-300 font-semibold uppercase tracking-wider">Derinlik</div>
-                <div id="depthVal" class="text-sm sm:text-base font-extrabold text-cyan-200 leading-tight">0 kulaç</div>
+                <div class="text-[11px] sm:text-xs text-cyan-300 font-semibold uppercase tracking-wider">Derinlik</div>
+                <div id="depthVal" class="text-base sm:text-xl font-extrabold text-cyan-200 leading-tight">0 kulaç</div>
             </div>
-            <div class="w-px h-6 bg-slate-600/70"></div>
+            <div class="w-px h-8 bg-slate-600/70"></div>
             <div>
-                <div class="text-[10px] text-orange-300 font-semibold uppercase tracking-wider">Mazot</div>
-                <div id="fuelVal" class="text-sm sm:text-base font-extrabold text-orange-200 leading-tight">100 / 100 L</div>
+                <div class="text-[11px] sm:text-xs text-orange-300 font-semibold uppercase tracking-wider">Mazot</div>
+                <div id="fuelVal" class="text-base sm:text-xl font-extrabold text-orange-200 leading-tight">100 / 100 L</div>
             </div>
 
         </div>
 
         <!-- Sağ Üst Sonar -->
-        <div class="flex flex-col items-end gap-1">
-            <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 border-emerald-400/70 bg-slate-950/80 shadow-2xl overflow-hidden">
-                <canvas id="sonarCanvas" width="120" height="120" class="w-full h-full"></canvas>
+        <div class="flex flex-col items-end gap-1.5">
+            <div class="relative w-40 h-40 sm:w-48 sm:h-48 lg:w-56 lg:h-56 rounded-full border-2 border-emerald-400/80 bg-slate-950/85 shadow-2xl overflow-hidden">
+                <canvas id="sonarCanvas" width="224" height="224" class="w-full h-full"></canvas>
             </div>
-            <span class="text-[9px] font-bold tracking-widest text-emerald-300/90 uppercase pr-1">Sonar</span>
-            <button id="shopToggleBtn" type="button" class="pointer-events-auto mt-1 px-3 py-1 rounded-xl bg-amber-500/90 hover:bg-amber-400 text-slate-950 font-extrabold text-[10px] sm:text-xs shadow-lg border border-amber-200 transition active:scale-95">
+            <span class="text-xs font-bold tracking-widest text-emerald-300/95 uppercase pr-1">Sonar</span>
+            <button id="soundToggleBtn" type="button" aria-pressed="true" class="pointer-events-auto mt-1 px-4 py-2.5 rounded-xl bg-slate-800/90 text-white font-bold text-sm shadow-lg border border-slate-500 transition active:scale-95">🔊 Ses Açık</button>
+            <button id="shopToggleBtn" type="button" class="pointer-events-auto mt-1 px-4 py-2.5 rounded-xl bg-amber-500/90 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-lg border border-amber-200 transition active:scale-95">
                 🛒 Geliştir
             </button>
         </div>
@@ -156,8 +163,15 @@
     </div>
 
     <!-- Sanal Joystick -->
-    <div id="joystickZone" class="absolute bottom-5 left-5 w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-slate-900/45 border-2 border-white/25 backdrop-blur-sm z-30 flex items-center justify-center shadow-2xl">
-        <div id="joystickKnob" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-sky-300 to-blue-600 border-2 border-white/80 shadow-lg pointer-events-none"></div>
+    <div id="joystickZone" class="absolute bottom-5 left-5 w-40 h-40 sm:w-48 sm:h-48 lg:w-56 lg:h-56 rounded-full bg-slate-900/50 border-2 border-white/30 backdrop-blur-sm z-30 flex items-center justify-center shadow-2xl">
+        <div id="joystickKnob" class="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-gradient-to-br from-sky-300 to-blue-600 border-2 border-white/85 shadow-lg pointer-events-none"></div>
+    </div>
+
+    <div id="zoomControls" class="absolute bottom-48 sm:bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 rounded-2xl border border-white/25 bg-slate-900/75 p-2 shadow-xl backdrop-blur-sm">
+        <button id="zoomOutBtn" type="button" aria-label="Haritayı küçült" class="h-11 w-11 rounded-xl bg-slate-700/85 hover:bg-slate-600 text-2xl font-bold text-white active:scale-95">−</button>
+        <button id="zoomFitBtn" type="button" aria-label="Haritanın tamamını göster" class="h-11 rounded-xl bg-slate-700/85 hover:bg-slate-600 px-3 text-xs font-bold text-white active:scale-95">TAMAMI</button>
+        <span id="zoomValue" class="min-w-16 text-center text-sm font-bold text-white">100%</span>
+        <button id="zoomInBtn" type="button" aria-label="Haritayı büyüt" class="h-11 w-11 rounded-xl bg-slate-700/85 hover:bg-slate-600 text-2xl font-bold text-white active:scale-95">+</button>
     </div>
 
     <!-- Aksiyon Butonları -->
@@ -179,7 +193,7 @@
             <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-3xl mb-3">
                 ⚓
             </div>
-            <h1 id="modalTitle" class="text-2xl sm:text-3xl font-extrabold text-white mb-2">Karadeniz Voli Avı</h1>
+            <h1 id="modalTitle" class="text-2xl sm:text-3xl font-extrabold text-white mb-2">Marmara Voli Avı</h1>
             <p id="modalDesc" class="text-slate-300 text-sm mb-5 leading-relaxed">
                 Sol alttaki <b>joystick</b> ile tekneyi sür, <b>sonardan</b> yakın palamut sürülerini bul.
                 Başlangıç: <b>80 HP Fiat motor</b>, <b>100 L mazot deposu</b>, <b>3 boy (210 kulaç)</b> ağ ve <b>8m tekne</b>.
@@ -227,12 +241,17 @@
         </div>
     </div>
 
+    <script src="marmara_vector_data.js"></script>
     <script>
         const SAVE_KEY = 'karadeniz_voli_save_v2';
 
         // --- Canvas ve Arayüz Referansları ---
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
+        const zoomInBtn = document.getElementById('zoomInBtn');
+        const zoomOutBtn = document.getElementById('zoomOutBtn');
+        const zoomFitBtn = document.getElementById('zoomFitBtn');
+        const zoomValue = document.getElementById('zoomValue');
         const sonarCanvas = document.getElementById('sonarCanvas');
         const sctx = sonarCanvas.getContext('2d');
 
@@ -240,6 +259,8 @@
         const fishCountVal = document.getElementById('fishCountVal');
         const luferCountVal = document.getElementById('luferCountVal');
         const torikCountVal = document.getElementById('torikCountVal');
+        const sardalyaCountVal = document.getElementById('sardalyaCountVal');
+        const hamsiCountVal = document.getElementById('hamsiCountVal');
         const depthVal = document.getElementById('depthVal');
         const fuelVal = document.getElementById('fuelVal');
         const actionBtn = document.getElementById('actionBtn');
@@ -248,6 +269,7 @@
         const rescueBtn = document.getElementById('rescueBtn');
 
         const shopToggleBtn = document.getElementById('shopToggleBtn');
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
         const shopModal = document.getElementById('shopModal');
         const closeShopBtn = document.getElementById('closeShopBtn');
         const resetSaveBtn = document.getElementById('resetSaveBtn');
@@ -330,14 +352,26 @@
         const startBtn = document.getElementById('startBtn');
 
         // --- Oyun Ayarları ---
-        const worldWidth = 4200;
-        const worldHeight = 2800;
-        const shoreHeight = 110;
+        const VECTOR_SCALE = 5;
+        const vecDataInit = window.MARMARA_VECTOR_DATA || null;
+        const worldWidth = (vecDataInit ? vecDataInit.worldW : 12000) * VECTOR_SCALE;
+        const worldHeight = (vecDataInit ? vecDataInit.worldH : 10215) * VECTOR_SCALE;
+        const shoreHeight = 210;
         const FUEL_PRICE_PER_LITER = 80;
-        const DOCK = { x: worldWidth / 2, y: shoreHeight, width: 150, height: 48, refuelRadius: 115 };
+        // Tuzla Adası kuzeybatı koyu - Liman ve Mazot İskelesi (kullanıcının işaretlediği korunaklı koy)
+        const DOCK = {
+            x: 7025 * VECTOR_SCALE,
+            y: 5820 * VECTOR_SCALE,
+            width: 170, height: 52, refuelRadius: 145
+        };
+        const START_BOAT_POS = {
+            x: DOCK.x - 165,
+            y: DOCK.y - 45,
+            angle: -Math.PI * 0.85
+        };
         const RESCUE_FEE = 50000;
         let isTowing = false;
-        const rescueBoat = { x: DOCK.x, y: DOCK.y + 80, angle: Math.PI / 2, active: false };
+        const rescueBoat = { x: DOCK.x - 115, y: DOCK.y + 35, angle: Math.PI, active: false };
 
         let netBoyCount = 3;
         const KULAC_PER_BOY = 70;
@@ -346,6 +380,44 @@
         let boatLengthMeters = 8;
         let maxCatchPerHaul = 1000;
         const MAX_SEA_DEPTH = 30;
+        const OLD_MAIN_ISLAND = [
+            { x: 0, y: 1050 }, { x: 320, y: 930 }, { x: 650, y: 880 }, { x: 950, y: 920 },
+            { x: 1250, y: 820 }, { x: 1540, y: 790 }, { x: 1840, y: 860 }, { x: 2120, y: 780 },
+            { x: 2440, y: 840 }, { x: 2740, y: 760 }, { x: 3050, y: 800 }, { x: 3370, y: 720 },
+            { x: 3690, y: 770 }, { x: 4000, y: 680 }, { x: 4310, y: 720 }, { x: 4600, y: 620 },
+            { x: 4860, y: 650 }, { x: 5100, y: 540 }, { x: 5200, y: 500 },
+            { x: 5200, y: 6000 }, { x: 4920, y: 5750 }, { x: 4750, y: 5480 }, { x: 4520, y: 5300 },
+            { x: 4300, y: 5100 }, { x: 4050, y: 5000 }, { x: 3780, y: 4930 }, { x: 3500, y: 4880 },
+            { x: 3220, y: 4930 }, { x: 2940, y: 4850 }, { x: 2660, y: 4920 }, { x: 2380, y: 4840 },
+            { x: 2100, y: 4900 }, { x: 1820, y: 4820 }, { x: 1540, y: 4880 }, { x: 1280, y: 4800 },
+            { x: 1040, y: 4860 }, { x: 800, y: 4740 }, { x: 600, y: 4600 }, { x: 400, y: 4450 },
+            { x: 180, y: 4250 }, { x: 0, y: 4100 }
+        ];
+        const OLD_KOYUN_ISLAND = [
+            { x: 1030, y: 2600 }, { x: 1110, y: 2510 }, { x: 1190, y: 2580 }, { x: 1240, y: 2720 },
+            { x: 1170, y: 2820 }, { x: 1060, y: 2780 }, { x: 1000, y: 2690 }
+        ];
+        const OLD_TUZLA_ISLAND = [
+            { x: 1440, y: 3020 }, { x: 1570, y: 2930 }, { x: 1700, y: 2980 }, { x: 1790, y: 3100 },
+            { x: 1740, y: 3240 }, { x: 1610, y: 3300 }, { x: 1480, y: 3220 }
+        ];
+        const OLD_AVSA_ISLAND = [
+            { x: 2100, y: 3330 }, { x: 2300, y: 3240 }, { x: 2500, y: 3280 }, { x: 2670, y: 3400 },
+            { x: 2620, y: 3580 }, { x: 2450, y: 3660 }, { x: 2240, y: 3610 }, { x: 2100, y: 3470 }
+        ];
+        const OLD_MARMARA_ISLAND = [
+            { x: 3190, y: 3310 }, { x: 3460, y: 3190 }, { x: 3770, y: 3240 }, { x: 3980, y: 3420 },
+            { x: 3900, y: 3660 }, { x: 3670, y: 3740 }, { x: 3400, y: 3680 }, { x: 3210, y: 3510 }
+        ];
+        const mapPolygon = points => points.map(([x, y]) => ({ x: x * worldWidth / 1336, y: y * worldHeight / 748 }));
+        const MAIN_ISLAND = mapPolygon([[0,0],[1336,0],[1336,320],[1290,324],[1240,319],[1190,329],[1145,324],[1100,331],[1060,322],[1020,309],[980,293],[950,278],[930,258],[910,240],[890,228],[870,220],[850,219],[830,225],[810,236],[790,249],[770,263],[750,274],[730,281],[710,281],[690,274],[670,263],[650,248],[630,232],[610,218],[590,211],[570,212],[550,217],[530,218],[510,211],[490,208],[470,217],[450,230],[430,247],[410,265],[390,285],[370,305],[350,322],[330,338],[310,352],[290,363],[270,374],[250,384],[230,390],[210,393],[190,394],[170,389],[150,380],[130,375],[110,374],[90,380],[70,387],[50,393],[30,396],[0,397]]);
+        const SOUTH_COAST = mapPolygon([[0,748],[1336,748],[1336,316],[1300,322],[1270,336],[1240,348],[1210,359],[1180,368],[1150,374],[1120,379],[1090,385],[1060,394],[1030,403],[1000,410],[970,416],[940,421],[910,428],[880,437],[850,448],[820,459],[790,469],[760,478],[730,485],[700,488],[670,485],[640,478],[610,470],[580,465],[550,464],[520,469],[490,475],[460,481],[430,488],[400,496],[370,505],[340,513],[310,520],[280,526],[250,533],[220,541],[190,550],[160,561],[130,574],[100,589],[70,606],[40,628],[0,656]]);
+        const KOYUN_ISLAND = mapPolygon([[496,420],[501,413],[507,412],[511,418],[508,423],[502,425]]);
+        const TUZLA_ISLAND = mapPolygon([[492,437],[497,432],[502,435],[500,441],[495,442]]);
+        const AVSA_ISLAND = mapPolygon([[530,417],[541,406],[555,405],[566,412],[564,422],[554,428],[541,425]]);
+        const MARMARA_ISLAND = mapPolygon([[569,401],[590,389],[613,390],[628,399],[625,412],[609,419],[589,416],[575,411]]);
+        const EKINLIK_ISLAND = mapPolygon([[562,428],[567,424],[572,427],[571,432],[566,434]]);
+        const COAST_POINTS = MAIN_ISLAND;
         const RADAR_RANGE = 680;
         const SCHOOL_PAIR_SIZES = [10, 50, 100, 500, 1000, 5000, 10000, 25000, 50000, 100000];
 
@@ -367,8 +439,9 @@
         }
 
         function getFuelBurnPerSecond(speedRatio) {
-            const hpFactor = engineHp / 80;
-            return 1.6 * hpFactor * speedRatio;
+            const hpFactor = 1 + Math.max(0, engineHp - 80) / 320;
+            const throttleCurve = Math.pow(Math.max(0, speedRatio), 1.35);
+            return 0.22 * hpFactor * throttleCurve;
         }
 
         // Yükseltme maliyetleri
@@ -379,9 +452,9 @@
         let tankCost = 150000;
 
         const BOAT_LIMITS = {
-            8:  { maxBoy: 4, maxDepth: 9,  maxSeaDepth: 15 },
-            9:  { maxBoy: 5, maxDepth: 11, maxSeaDepth: 18 },
-            10: { maxBoy: 5, maxDepth: 13, maxSeaDepth: 22 },
+            8:  { maxBoy: 4, maxDepth: 9,  maxSeaDepth: MAX_SEA_DEPTH },
+            9:  { maxBoy: 5, maxDepth: 11, maxSeaDepth: MAX_SEA_DEPTH },
+            10: { maxBoy: 5, maxDepth: 13, maxSeaDepth: MAX_SEA_DEPTH },
             11: { maxBoy: 6, maxDepth: 14, maxSeaDepth: MAX_SEA_DEPTH },
             12: { maxBoy: 6, maxDepth: 18, maxSeaDepth: MAX_SEA_DEPTH }
         };
@@ -392,9 +465,264 @@
         let lastDepthWarnTime = 0;
         let lastFuelWarnTime = 0;
 
-        function getDepthAtY(y) {
-            const ratio = Math.max(0, Math.min(1, (y - shoreHeight) / (worldHeight - shoreHeight)));
-            return Math.round(ratio * MAX_SEA_DEPTH);
+        // --- Vektör Marmara Adaları Harita Motoru (Her zoom seviyesinde net) ---
+        const marmaraVectorData = window.MARMARA_VECTOR_DATA || null;
+        const vectorLandEntries = [];
+        const vectorLandPath = new Path2D();
+        const vectorGreenPath = new Path2D();
+        const vectorLabels = marmaraVectorData
+            ? [
+                ...marmaraVectorData.labels.map(l => ({ text: l.text, x: l.x * VECTOR_SCALE, y: l.y * VECTOR_SCALE, kind: l.kind })),
+                { text: 'Tuzla', x: 6865 * VECTOR_SCALE, y: 5015 * VECTOR_SCALE, kind: 'town' }
+              ]
+            : [];
+
+        if (marmaraVectorData) {
+            for (const rawPts of marmaraVectorData.landPolys) {
+                if (rawPts.length < 3) continue;
+                const pts = rawPts.map(([x, y]) => [x * VECTOR_SCALE, y * VECTOR_SCALE]);
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                vectorLandPath.moveTo(pts[0][0], pts[0][1]);
+                for (let i = 0; i < pts.length; i++) {
+                    const px = pts[i][0], py = pts[i][1];
+                    if (px < minX) minX = px;
+                    if (px > maxX) maxX = px;
+                    if (py < minY) minY = py;
+                    if (py > maxY) maxY = py;
+                    if (i > 0) vectorLandPath.lineTo(px, py);
+                }
+                vectorLandPath.closePath();
+                vectorLandEntries.push({ pts, minX, maxX, minY, maxY });
+            }
+            for (const rawPts of marmaraVectorData.greenPolys) {
+                if (rawPts.length < 3) continue;
+                vectorGreenPath.moveTo(rawPts[0][0] * VECTOR_SCALE, rawPts[0][1] * VECTOR_SCALE);
+                for (let i = 1; i < rawPts.length; i++) vectorGreenPath.lineTo(rawPts[i][0] * VECTOR_SCALE, rawPts[i][1] * VECTOR_SCALE);
+                vectorGreenPath.closePath();
+            }
+        }
+
+        function decodeBase64Bytes(b64) {
+            const bin = atob(b64);
+            const out = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+            return out;
+        }
+
+        // Bozuk raster depthB64 yerine doğrudan keskin vektör kıyı poligonlarından gerçek mesafe haritası (160x136)
+        const DIST_GRID_W = 160;
+        const DIST_GRID_H = Math.round(DIST_GRID_W * (worldHeight / worldWidth));
+        const shoreDistGrid = new Float32Array(DIST_GRID_W * DIST_GRID_H);
+
+        (function buildCleanShoreDistanceGrid() {
+            const landMask = new Uint8Array(DIST_GRID_W * DIST_GRID_H);
+            const dist = new Float32Array(DIST_GRID_W * DIST_GRID_H);
+            const INF = 1e6;
+            for (let gy = 0; gy < DIST_GRID_H; gy++) {
+                const wy = ((gy + 0.5) / DIST_GRID_H) * worldHeight;
+                for (let gx = 0; gx < DIST_GRID_W; gx++) {
+                    const wx = ((gx + 0.5) / DIST_GRID_W) * worldWidth;
+                    const idx = gy * DIST_GRID_W + gx;
+                    if (isInsideLand(wx, wy)) {
+                        landMask[idx] = 1;
+                        dist[idx] = 0;
+                    } else {
+                        dist[idx] = INF;
+                    }
+                }
+            }
+            // İki yönlü Öklid benzeri Chamfer mesafe dönüşümü (hızlı ve pürüzsüz)
+            const ORTHO = 1.0, DIAG = 1.4142;
+            for (let gy = 0; gy < DIST_GRID_H; gy++) {
+                for (let gx = 0; gx < DIST_GRID_W; gx++) {
+                    const i = gy * DIST_GRID_W + gx;
+                    let d = dist[i];
+                    if (d === 0) continue;
+                    if (gx > 0) d = Math.min(d, dist[i - 1] + ORTHO);
+                    if (gy > 0) {
+                        d = Math.min(d, dist[i - DIST_GRID_W] + ORTHO);
+                        if (gx > 0) d = Math.min(d, dist[i - DIST_GRID_W - 1] + DIAG);
+                        if (gx < DIST_GRID_W - 1) d = Math.min(d, dist[i - DIST_GRID_W + 1] + DIAG);
+                    }
+                    dist[i] = d;
+                }
+            }
+            for (let gy = DIST_GRID_H - 1; gy >= 0; gy--) {
+                for (let gx = DIST_GRID_W - 1; gx >= 0; gx--) {
+                    const i = gy * DIST_GRID_W + gx;
+                    let d = dist[i];
+                    if (d === 0) continue;
+                    if (gx < DIST_GRID_W - 1) d = Math.min(d, dist[i + 1] + ORTHO);
+                    if (gy < DIST_GRID_H - 1) {
+                        d = Math.min(d, dist[i + DIST_GRID_W] + ORTHO);
+                        if (gx > 0) d = Math.min(d, dist[i + DIST_GRID_W - 1] + DIAG);
+                        if (gx < DIST_GRID_W - 1) d = Math.min(d, dist[i + DIST_GRID_W + 1] + DIAG);
+                    }
+                    dist[i] = d;
+                }
+            }
+            // Kıyıdan 22 grid hücresi açıkta tam açık derinliğe ulaş (~0..1)
+            const NORM_DIST = 20.0;
+            for (let i = 0; i < dist.length; i++) {
+                shoreDistGrid[i] = Math.max(0, Math.min(1, dist[i] / NORM_DIST));
+            }
+        })();
+
+        function smooth01(t) {
+            const c = Math.max(0, Math.min(1, t));
+            return c * c * (3 - 2 * c);
+        }
+
+        function sampleShoreFactor(x, y) {
+            const fx = Math.max(0, Math.min(DIST_GRID_W - 1.001, (x / worldWidth) * (DIST_GRID_W - 1)));
+            const fy = Math.max(0, Math.min(DIST_GRID_H - 1.001, (y / worldHeight) * (DIST_GRID_H - 1)));
+            const x0 = Math.floor(fx), y0 = Math.floor(fy);
+            const tx = fx - x0, ty = fy - y0;
+            const d00 = shoreDistGrid[y0 * DIST_GRID_W + x0];
+            const d10 = shoreDistGrid[y0 * DIST_GRID_W + x0 + 1];
+            const d01 = shoreDistGrid[(y0 + 1) * DIST_GRID_W + x0];
+            const d11 = shoreDistGrid[(y0 + 1) * DIST_GRID_W + x0 + 1];
+            const top = d00 + (d10 - d00) * tx;
+            const bot = d01 + (d11 - d01) * tx;
+            return Math.max(0, Math.min(1, top + (bot - top) * ty));
+        }
+
+        // Gerçek Marmara Adaları batimetrisine göre kesintisiz, bloksuz derinlik alanı (1 kulaç ≈ 1.83 m, tavan 30 kulaç)
+        function sampleBathymetryDepth(x, y) {
+            const nx = Math.max(0, Math.min(1, x / worldWidth));
+            const ny = Math.max(0, Math.min(1, y / worldHeight));
+            const shore = sampleShoreFactor(x, y); // vektör kıyıdan gerçek mesafe (0..1)
+
+            // Taban açık deniz hedefi
+            let target = 20.0;
+
+            // 1) Marmara & Ekinlik kuzeyi ve kuzeybatı açık Marmara: hızla 80 m+ (26–30 kulaç)
+            const northOpen = smooth01((0.30 - ny) / 0.22);
+            const nwOpen = smooth01((0.28 - nx) / 0.24) * smooth01((0.55 - ny) / 0.28);
+            const openDeepWeight = Math.max(northOpen, nwOpen);
+            target = target * (1 - openDeepWeight) + 30.0 * openDeepWeight;
+
+            // 2) Erdek Körfezi / Güney Marmara ortası: ort. 34 m (~19 kulaç), en derin yeri ~55 m (30 kulaç)
+            const erdekDeep = Math.exp(-(Math.pow((nx - 0.60) / 0.23, 2) + Math.pow((ny - 0.77) / 0.14, 2)));
+            target = target * (1 - erdekDeep * 0.65) + 28.0 * (erdekDeep * 0.65);
+
+            // 3) Avşa–Marmara Adası arası boğaz: ~35 m'ye kadar (12–19 kulaç)
+            const avsaMarmaraStrait = Math.exp(-(Math.pow((nx - 0.45) / 0.14, 2) + Math.pow((ny - 0.31) / 0.08, 2)));
+            target = target * (1 - avsaMarmaraStrait * 0.7) + 17.5 * (avsaMarmaraStrait * 0.7);
+
+            // 4) Avşa–Paşalimanı–Koyun–Kapıdağ arası iç sular: en fazla ~16 m (3–9 kulaç)
+            const innerArchipelago = Math.exp(-(Math.pow((nx - 0.50) / 0.14, 2) + Math.pow((ny - 0.50) / 0.09, 2)));
+            target = target * (1 - innerArchipelago * 0.88) + 8.5 * (innerArchipelago * 0.88);
+
+            // 5) Avşa–Ekinlik arası sığ eşik: 1–4 m (~1–2 kulaç)
+            const avsaEkinlikBar = Math.exp(-(Math.pow((nx - 0.33) / 0.045, 2) + Math.pow((ny - 0.385) / 0.032, 2)));
+            target = target * (1 - avsaEkinlikBar * 0.96) + 1.8 * (avsaEkinlikBar * 0.96);
+
+            // Kuzey açıklarında kıyıdan hızla derinleşme, iç sularda yumuşak kıyı sahanlığı
+            const rampExp = openDeepWeight > 0.3 ? 0.42 : 0.68;
+            const depth = 1.0 + Math.pow(shore, rampExp) * Math.max(0.8, target - 1.0);
+            return Math.max(1, Math.min(MAX_SEA_DEPTH, depth));
+        }
+
+        function getDepthAtY(y, x = boat.x) {
+            if (isInsideLand(x, y)) return 0;
+            return Math.max(1, Math.min(MAX_SEA_DEPTH, Math.round(sampleBathymetryDepth(x, y))));
+        }
+
+        // Doğal, yumuşak deniz haritası renk skalası (göz yormayan mavi-turkuaz tonlar)
+        const BATHY_COLOR_STOPS = [
+            { d: 1,  r: 200, g: 235, b: 232 }, // 1–2 kulaç  (kıyı kumluk / Avşa–Ekinlik eşiği)
+            { d: 4,  r: 162, g: 220, b: 235 }, // 3–6 kulaç  (sığ koy)
+            { d: 9,  r: 123, g: 195, b: 224 }, // 7–12 kulaç (adalar arası iç sular)
+            { d: 16, r: 87,  g: 163, b: 203 }, // 13–19 kulaç (boğazlar / orta derinlik)
+            { d: 23, r: 60,  g: 131, b: 176 }, // 20–25 kulaç (Erdek Körfezi / derin sular)
+            { d: 30, r: 40,  g: 100, b: 144 }  // 26–30 kulaç (kuzey açık Marmara)
+        ];
+
+        function depthToSeaRGB(depth) {
+            const c = Math.max(1, Math.min(MAX_SEA_DEPTH, depth));
+            for (let i = 0; i < BATHY_COLOR_STOPS.length - 1; i++) {
+                const a = BATHY_COLOR_STOPS[i];
+                const b = BATHY_COLOR_STOPS[i + 1];
+                if (c >= a.d && c <= b.d) {
+                    const t = (c - a.d) / (b.d - a.d);
+                    return [
+                        Math.round(a.r + (b.r - a.r) * t),
+                        Math.round(a.g + (b.g - a.g) * t),
+                        Math.round(a.b + (b.b - a.b) * t)
+                    ];
+                }
+            }
+            const last = BATHY_COLOR_STOPS[BATHY_COLOR_STOPS.length - 1];
+            return [last.r, last.g, last.b];
+        }
+
+        // Batimetri renk katmanını pürüzsüz offscreen canvas'a çiz (sıfır kare/blok izi)
+        const bathymetryCanvas = document.createElement('canvas');
+        bathymetryCanvas.width = 480;
+        bathymetryCanvas.height = Math.round(480 * (worldHeight / worldWidth));
+        (function buildBathymetryLayer() {
+            const bctx = bathymetryCanvas.getContext('2d');
+            const bw = bathymetryCanvas.width;
+            const bh = bathymetryCanvas.height;
+            const img = bctx.createImageData(bw, bh);
+            const data = img.data;
+            for (let py = 0; py < bh; py++) {
+                const wy = ((py + 0.5) / bh) * worldHeight;
+                for (let px = 0; px < bw; px++) {
+                    const wx = ((px + 0.5) / bw) * worldWidth;
+                    const d = sampleBathymetryDepth(wx, wy);
+                    const [r, g, b] = depthToSeaRGB(d);
+                    const idx = (py * bw + px) * 4;
+                    data[idx] = r;
+                    data[idx + 1] = g;
+                    data[idx + 2] = b;
+                    data[idx + 3] = 255;
+                }
+            }
+            bctx.putImageData(img, 0, 0);
+        })();
+
+        function getCoastY(x) {
+            return worldHeight * 0.1;
+        }
+
+        function isInsideLand(x, y) {
+            if (x < 0 || x >= worldWidth || y < 0 || y >= worldHeight) return true;
+            for (let k = 0; k < vectorLandEntries.length; k++) {
+                const entry = vectorLandEntries[k];
+                if (x < entry.minX || x > entry.maxX || y < entry.minY || y > entry.maxY) continue;
+                const poly = entry.pts;
+                let inside = false;
+                for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+                    const xi = poly[i][0], yi = poly[i][1];
+                    const xj = poly[j][0], yj = poly[j][1];
+                    const intersect = ((yi > y) !== (yj > y)) &&
+                        (x < ((xj - xi) * (y - yi)) / (yj - yi) + xi);
+                    if (intersect) inside = !inside;
+                }
+                if (inside) return true;
+            }
+            return false;
+        }
+
+        function keepInWater(entity, previousX = entity.x, previousY = entity.y) {
+            if (!isInsideLand(entity.x, entity.y)) return false;
+
+            // Back the fish or boat out slightly, then reflect its heading away from land.
+            entity.x = previousX;
+            entity.y = previousY;
+            if (Number.isFinite(entity.vx) && Number.isFinite(entity.vy)) {
+                if (isInsideLand(previousX + entity.vx, previousY)) entity.vx *= -1;
+                if (isInsideLand(previousX, previousY + entity.vy)) entity.vy *= -1;
+                if (isInsideLand(previousX + entity.vx, previousY + entity.vy)) {
+                    entity.vx *= -1;
+                    entity.vy *= -1;
+                }
+                const speed = Math.hypot(entity.vx, entity.vy);
+                if (entity.school && speed > 0.01) entity.school.angle = Math.atan2(entity.vy, entity.vx);
+            }
+            return true;
         }
 
         function isNearDock() {
@@ -403,15 +731,58 @@
 
         // --- Ses Efektleri ---
         let audioCtx = null;
+        let soundEnabled = localStorage.getItem('tekneVoliSoundEnabled') !== 'false';
+        let engineOscillators = [];
+        let engineGain = null;
+        let engineFilter = null;
         function ensureAudio() {
+            if (!soundEnabled) return;
             if (!audioCtx) {
                 const AC = window.AudioContext || window.webkitAudioContext;
-                if (AC) audioCtx = new AC();
+                if (AC) {
+                    audioCtx = new AC();
+                    engineGain = audioCtx.createGain();
+                    engineFilter = audioCtx.createBiquadFilter();
+                    engineFilter.type = 'lowpass';
+                    engineFilter.frequency.value = 260;
+                    engineGain.gain.value = 0;
+                    engineFilter.connect(engineGain);
+                    engineGain.connect(audioCtx.destination);
+
+                    for (const [type, frequency, volume] of [['sawtooth', 42, 0.24], ['square', 21, 0.08]]) {
+                        const oscillator = audioCtx.createOscillator();
+                        const layerGain = audioCtx.createGain();
+                        oscillator.type = type;
+                        oscillator.frequency.value = frequency;
+                        layerGain.gain.value = volume;
+                        oscillator.connect(layerGain);
+                        layerGain.connect(engineFilter);
+                        oscillator.start();
+                        engineOscillators.push(oscillator);
+                    }
+                }
             }
             if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
         }
+
+        function updateEngineSound(dt) {
+            if (!audioCtx || !engineGain || !engineFilter) return;
+            if (!soundEnabled) {
+                engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.03);
+                return;
+            }
+            const throttle = fuel > 0 ? Math.min(1, Math.hypot(joystick.dx, joystick.dy)) : 0;
+            const speedRatio = Math.max(0, Math.min(1, boat.speed / Math.max(1, boat.maxSpeed)));
+            const targetLevel = throttle > 0.08 ? 0.022 + throttle * 0.045 : speedRatio * 0.012;
+            const targetFrequency = 38 + speedRatio * 82 + throttle * 28;
+            const now = audioCtx.currentTime;
+            engineGain.gain.setTargetAtTime(targetLevel, now, Math.max(0.03, dt * 2));
+            engineFilter.frequency.setTargetAtTime(180 + targetFrequency * 2.2, now, 0.08);
+            engineOscillators[0]?.frequency.setTargetAtTime(targetFrequency, now, 0.07);
+            engineOscillators[1]?.frequency.setTargetAtTime(targetFrequency * 0.5, now, 0.07);
+        }
         function playTone(freq, dur, type = 'sine', vol = 0.08) {
-            if (!audioCtx) return;
+            if (!soundEnabled || !audioCtx) return;
             try {
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
@@ -433,15 +804,30 @@
             refuel: () => { playTone(440, 0.1, 'sine', 0.08); setTimeout(() => playTone(620, 0.15, 'sine', 0.09), 90); }
         };
 
+        function updateSoundButton() {
+            soundToggleBtn.textContent = soundEnabled ? '🔊 Ses Açık' : '🔇 Ses Kapalı';
+            soundToggleBtn.setAttribute('aria-pressed', String(soundEnabled));
+        }
+        soundToggleBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            localStorage.setItem('tekneVoliSoundEnabled', String(soundEnabled));
+            updateSoundButton();
+            if (soundEnabled) ensureAudio();
+            else if (audioCtx && engineGain) engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+        });
+        updateSoundButton();
+
         // --- Oyun Durumu ---
         let viewW = window.innerWidth;
         let viewH = window.innerHeight;
         let gameState = 'MENU';
         let phase = 'IDLE';
-        let score = 0;
+        let score = 50000000;
         let totalPairs = 0;
         let totalLufer = 0;
         let totalTorikPairs = 0;
+        let totalSardalyaKg = 0;
+        let totalHamsiKg = 0;
 
         const SPECIES_CONFIG = {
             palamut: {
@@ -467,17 +853,113 @@
                 bodyColor: '#fda4af',
                 finColor: '#881337',
                 sonarColor: '#fb7185'
+            },
+            sardalya: {
+                unit: 'kg', price: 220, scale: 0.85,
+                bodyColor: '#cbd5e1', finColor: '#64748b', sonarColor: '#e2e8f0'
+            },
+            hamsi: {
+                unit: 'kg', price: 300, scale: 0.65,
+                bodyColor: '#94a3b8', finColor: '#475569', sonarColor: '#cbd5e1'
             }
         };
         let sonarAngle = 0;
         let lastTime = 0;
 
-        const camera = { x: 0, y: 0 };
+        const camera = { x: 0, y: 0, zoom: 1 };
+        const mapPan = { active: false, pointerId: null, lastX: 0, lastY: 0 };
+        let mapPanStartX = 0;
+        let mapPanStartY = 0;
+        let mapPanMoved = false;
+        let autopilotTarget = null;
+        let cameraFollow = true;
+        const MIN_ZOOM = 0.012;
+        const MAX_ZOOM = 1.8;
+        const ZOOM_STEP = 0.12;
+
+        function setZoom(nextZoom) {
+            const fitZoom = Math.min(viewW / worldWidth, viewH / worldHeight);
+            const minZoom = Math.min(MIN_ZOOM, fitZoom);
+            camera.zoom = Math.max(minZoom, Math.min(MAX_ZOOM, nextZoom));
+            zoomValue.textContent = `${Math.round(camera.zoom * 100)}%`;
+            zoomInBtn.disabled = camera.zoom >= MAX_ZOOM;
+            zoomOutBtn.disabled = camera.zoom <= MIN_ZOOM;
+            cameraFollow = true;
+            camera.x = Math.max(0, Math.min(worldWidth - viewW / camera.zoom, boat.x - viewW / camera.zoom / 2));
+            camera.y = Math.max(0, Math.min(worldHeight - viewH / camera.zoom, boat.y - viewH / camera.zoom / 2));
+        }
+
+        function clampCamera() {
+            const viewWorldW = viewW / camera.zoom;
+            const viewWorldH = viewH / camera.zoom;
+            if (viewWorldW >= worldWidth) {
+                camera.x = (worldWidth - viewWorldW) / 2;
+            } else {
+                camera.x = Math.max(0, Math.min(worldWidth - viewWorldW, camera.x));
+            }
+            if (viewWorldH >= worldHeight) {
+                camera.y = (worldHeight - viewWorldH) / 2;
+            } else {
+                camera.y = Math.max(0, Math.min(worldHeight - viewWorldH, camera.y));
+            }
+        }
+
+        canvas.addEventListener('pointerdown', (event) => {
+            if (event.button !== 0 || event.target !== canvas) return;
+            mapPan.active = true;
+            mapPan.pointerId = event.pointerId;
+            mapPan.lastX = event.clientX;
+            mapPan.lastY = event.clientY;
+            mapPanStartX = event.clientX;
+            mapPanStartY = event.clientY;
+            mapPanMoved = false;
+            canvas.classList.add('is-panning');
+            canvas.setPointerCapture(event.pointerId);
+            event.preventDefault();
+        });
+        canvas.addEventListener('pointermove', (event) => {
+            if (!mapPan.active || event.pointerId !== mapPan.pointerId) return;
+            camera.x -= (event.clientX - mapPan.lastX) / camera.zoom;
+            camera.y -= (event.clientY - mapPan.lastY) / camera.zoom;
+            if (Math.hypot(event.clientX - mapPanStartX, event.clientY - mapPanStartY) > 8) {
+                mapPanMoved = true;
+                cameraFollow = false;
+            }
+            mapPan.lastX = event.clientX;
+            mapPan.lastY = event.clientY;
+            clampCamera();
+        });
+        const stopMapPan = (event) => {
+            if (!mapPan.active || (event && event.pointerId !== mapPan.pointerId)) return;
+            if (event?.type === 'pointerup' && !mapPanMoved && phase !== 'PULLING') {
+                autopilotTarget = {
+                    x: camera.x + event.clientX / camera.zoom,
+                    y: camera.y + event.clientY / camera.zoom
+                };
+                cameraFollow = true;
+            }
+            mapPan.active = false;
+            mapPan.pointerId = null;
+            canvas.classList.remove('is-panning');
+        };
+        canvas.addEventListener('pointerup', stopMapPan);
+        canvas.addEventListener('pointercancel', stopMapPan);
+        canvas.addEventListener('lostpointercapture', stopMapPan);
+
+        zoomInBtn.addEventListener('click', () => setZoom(camera.zoom + ZOOM_STEP));
+        zoomOutBtn.addEventListener('click', () => setZoom(camera.zoom - ZOOM_STEP));
+        zoomFitBtn.addEventListener('click', () => {
+            setZoom(Math.min(viewW / worldWidth, viewH / worldHeight));
+            cameraFollow = false;
+            camera.x = 0;
+            camera.y = 0;
+            clampCamera();
+        });
 
         const boat = {
-            x: worldWidth / 2,
-            y: shoreHeight + 500,
-            angle: 0,
+            x: START_BOAT_POS.x,
+            y: START_BOAT_POS.y,
+            angle: START_BOAT_POS.angle,
             speed: 0,
             maxSpeed: 175
         };
@@ -503,6 +985,8 @@
                     totalPairs: Math.round(totalPairs),
                     totalLufer: Math.round(totalLufer),
                     totalTorikPairs: Math.round(totalTorikPairs),
+                    totalSardalyaKg: Math.round(totalSardalyaKg),
+                    totalHamsiKg: Math.round(totalHamsiKg),
                     netBoyCount,
                     netDepthKulac,
                     boatLengthMeters,
@@ -535,6 +1019,8 @@
                 totalPairs = Number.isFinite(d.totalPairs) ? Math.max(0, d.totalPairs) : 0;
                 totalLufer = Number.isFinite(d.totalLufer) ? Math.max(0, d.totalLufer) : 0;
                 totalTorikPairs = Number.isFinite(d.totalTorikPairs) ? Math.max(0, d.totalTorikPairs) : 0;
+                totalSardalyaKg = Number.isFinite(d.totalSardalyaKg) ? Math.max(0, d.totalSardalyaKg) : 0;
+                totalHamsiKg = Number.isFinite(d.totalHamsiKg) ? Math.max(0, d.totalHamsiKg) : 0;
                 netBoyCount = Number.isFinite(d.netBoyCount) ? Math.max(3, Math.min(6, d.netBoyCount)) : 3;
                 netDepthKulac = Number.isFinite(d.netDepthKulac) ? Math.max(8, Math.min(18, d.netDepthKulac)) : 8;
                 boatLengthMeters = Number.isFinite(d.boatLengthMeters) ? Math.max(8, Math.min(12, d.boatLengthMeters)) : 8;
@@ -552,9 +1038,9 @@
                 net.maxLength = netBoyCount * KULAC_PER_BOY * PIXELS_PER_KULAC;
                 boat.maxSpeed = getEngineMaxSpeed();
 
-                if (Number.isFinite(d.boatX)) boat.x = Math.max(30, Math.min(worldWidth - 30, d.boatX));
-                if (Number.isFinite(d.boatY)) boat.y = Math.max(shoreHeight + 25, Math.min(worldHeight - 30, d.boatY));
-                if (Number.isFinite(d.boatAngle)) boat.angle = d.boatAngle;
+                boat.x = START_BOAT_POS.x;
+                boat.y = START_BOAT_POS.y;
+                boat.angle = START_BOAT_POS.angle;
                 applyControlLayout(d.controlLayout === 'right-joy' ? 'right-joy' : 'left-joy');
                 applyStatusBadge(Boolean(d.showStatusBadge));
                 return true;
@@ -565,10 +1051,12 @@
 
         function resetSaveProgress() {
             try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-            score = 0;
+            score = 50000000;
             totalPairs = 0;
             totalLufer = 0;
             totalTorikPairs = 0;
+            totalSardalyaKg = 0;
+            totalHamsiKg = 0;
             netBoyCount = 3;
             netDepthKulac = 8;
             boatLengthMeters = 8;
@@ -585,9 +1073,9 @@
             recalculateCapacity();
             net.maxLength = netBoyCount * KULAC_PER_BOY * PIXELS_PER_KULAC;
             boat.maxSpeed = getEngineMaxSpeed();
-            boat.x = worldWidth / 2;
-            boat.y = shoreHeight + 550;
-            boat.angle = 0;
+            boat.x = START_BOAT_POS.x;
+            boat.y = START_BOAT_POS.y;
+            boat.angle = START_BOAT_POS.angle;
             resetNet();
             phase = 'IDLE';
             updateHud();
@@ -597,7 +1085,7 @@
         }
 
         // --- Joystick Durumu ---
-        const joystick = { active: false, touchId: null, dx: 0, dy: 0, maxDist: 42 };
+        const joystick = { active: false, touchId: null, dx: 0, dy: 0, maxDist: 62 };
 
         function handleJoystickStart(clientX, clientY, id = null) {
             if (isTowing) return;
@@ -884,6 +1372,8 @@
 
         function pickSpecies(forceMaxDepth = null) {
             const r = Math.random();
+            if (r < 0.16) return 'hamsi';
+            if (r < 0.30) return 'sardalya';
             if (forceMaxDepth !== null && forceMaxDepth <= 15) {
                 if (r < 0.56) return 'palamut';
                 if (r < 0.88) return 'lufer';
@@ -894,11 +1384,86 @@
             return 'torik';
         }
 
+        const SPECIES_ZONES = {
+            palamut: { minX: 0.24, maxX: 0.64, minY: 0.05, maxY: 0.63 }, // Adalar bölgesi
+            lufer:   { minX: 0.24, maxX: 0.64, minY: 0.05, maxY: 0.63 }, // Adalar bölgesi
+            sardalya:{ minX: 0.06, maxX: 0.90, minY: 0.64, maxY: 0.94 }, // Haritanın alt kısmı
+            hamsi:   { minX: 0.06, maxX: 0.90, minY: 0.64, maxY: 0.94 }, // Haritanın alt kısmı
+            torik:   { minX: 0.63, maxX: 0.98, minY: 0.25, maxY: 0.80 }  // Kapıdağ bölgesi
+        };
+
+        function getSpeciesZoneBounds(species) {
+            const z = SPECIES_ZONES[species] || { minX: 0.04, maxX: 0.96, minY: 0.04, maxY: 0.92 };
+            return {
+                minX: worldWidth * z.minX,
+                maxX: worldWidth * z.maxX,
+                minY: worldHeight * z.minY,
+                maxY: worldHeight * z.maxY
+            };
+        }
+
+        function findMarmaraWaterPoint(minDepth = 2, maxDepth = MAX_SEA_DEPTH, clearance = 110, zone = null) {
+            const minX = zone ? zone.minX : worldWidth * 0.04;
+            const maxX = zone ? zone.maxX : worldWidth * 0.96;
+            const minY = zone ? zone.minY : worldHeight * 0.04;
+            const maxY = zone ? zone.maxY : worldHeight * 0.92;
+            for (let attempt = 0; attempt < 400; attempt++) {
+                const rx = minX + Math.random() * (maxX - minX);
+                const ry = minY + Math.random() * (maxY - minY);
+                if (isInsideLand(rx, ry)) continue;
+                if (isInsideLand(rx + clearance, ry) || isInsideLand(rx - clearance, ry) ||
+                    isInsideLand(rx, ry + clearance) || isInsideLand(rx, ry - clearance)) continue;
+                const d = getDepthAtY(ry, rx);
+                if (d >= minDepth && d <= maxDepth) return { x: rx, y: ry };
+            }
+            // Bölge içinde derinlik kısıtını gevşeterek tekrar dene
+            for (let attempt = 0; attempt < 300; attempt++) {
+                const rx = minX + Math.random() * (maxX - minX);
+                const ry = minY + Math.random() * (maxY - minY);
+                if (isInsideLand(rx, ry)) continue;
+                if (isInsideLand(rx + 28, ry) || isInsideLand(rx - 28, ry) ||
+                    isInsideLand(rx, ry + 28) || isInsideLand(rx, ry - 28)) continue;
+                return { x: rx, y: ry };
+            }
+            return { x: (minX + maxX) * 0.5, y: (minY + maxY) * 0.5 };
+        }
+
         function spawnSchool(forceMaxDepth = null, forcedType = null) {
             const species = forcedType || pickSpecies(forceMaxDepth);
-            const seaHeight = worldHeight - shoreHeight;
-            const sx = 240 + Math.random() * (worldWidth - 480);
+            const capDepth = forceMaxDepth !== null ? Math.max(4, Math.min(MAX_SEA_DEPTH, forceMaxDepth)) : MAX_SEA_DEPTH;
+            const zone = getSpeciesZoneBounds(species);
+            let spawnPt;
+            if (species === 'hamsi' || species === 'sardalya') {
+                spawnPt = findMarmaraWaterPoint(1, Math.min(18, capDepth), 42, zone);
+            } else if (species === 'torik') {
+                spawnPt = findMarmaraWaterPoint(Math.min(4, capDepth), capDepth, 48, zone);
+            } else if (species === 'lufer') {
+                spawnPt = findMarmaraWaterPoint(1, capDepth, 36, zone);
+            } else {
+                spawnPt = findMarmaraWaterPoint(2, capDepth, 40, zone);
+            }
+            const sx = spawnPt.x;
+            const syBase = spawnPt.y;
             const angle = Math.random() * Math.PI * 2;
+            if (species === 'hamsi' || species === 'sardalya') {
+                const isHamsi = species === 'hamsi';
+                const totalKg = isHamsi ? 18000 + Math.floor(Math.random() * 42000) : 7000 + Math.floor(Math.random() * 18000);
+                const count = isHamsi ? 90 : 58;
+                const speed = isHamsi ? 62 : 48;
+                const spreadRadius = isHamsi ? 115 : 95;
+                const sy = syBase;
+                const school = { x: sx, y: sy, angle, speed, turnTimer: 1.5, species, totalPairs: totalKg,
+                    sizeRatio: isHamsi ? 0.38 : 0.55, spreadRadius,
+                    minX: zone.minX, maxX: zone.maxX, minY: zone.minY, maxY: zone.maxY };
+                schools.push(school);
+                for (let i = 0; i < count; i++) {
+                    const radius = Math.sqrt(Math.random()) * spreadRadius, a = Math.random() * Math.PI * 2;
+                    fishes.push({ school, typeKey: species, offsetX: Math.cos(a) * radius, offsetY: Math.sin(a) * radius,
+                        x: sx + Math.cos(a) * radius, y: sy + Math.sin(a) * radius, vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed, pairs: totalKg / count, maxSp: speed * 1.35, caught: false, trapped: false });
+                }
+                return;
+            }
 
             if (species === 'lufer') {
                 const isDeepRare = forceMaxDepth === null ? (Math.random() < 0.22) : (forceMaxDepth > 15 && Math.random() < 0.25);
@@ -918,7 +1483,7 @@
                     minBandRatio = 0.04;
                     maxBandRatio = maxR;
                 }
-                const sy = shoreHeight + seaHeight * depthRatio;
+                const sy = syBase;
                 const sizeRatio = Math.min(1, Math.log10(totalPieces) / 3.4);
                 const baseSpeed = 52 - sizeRatio * 18;
                 const visualCount = isDeepRare ? 26 : Math.max(4, Math.min(18, Math.round(totalPieces / 35)));
@@ -931,8 +1496,8 @@
                     species: 'lufer',
                     totalPairs: totalPieces,
                     sizeRatio, spreadRadius,
-                    minY: shoreHeight + seaHeight * minBandRatio,
-                    maxY: shoreHeight + seaHeight * maxBandRatio
+                    minX: zone.minX, maxX: zone.maxX,
+                    minY: zone.minY, maxY: zone.maxY
                 };
                 schools.push(school);
 
@@ -959,7 +1524,7 @@
                 const baseSpeed = 36 - sizeRatio * 14;
                 const maxR = forceMaxDepth !== null ? Math.max(0.15, Math.min(0.95, forceMaxDepth / MAX_SEA_DEPTH)) : 0.95;
                 const depthRatio = 0.22 + Math.random() * Math.max(0.1, maxR - 0.25);
-                const sy = shoreHeight + seaHeight * depthRatio;
+                const sy = syBase;
                 const visualCount = Math.max(2, Math.min(16, Math.round(totalPairsInSchool / 14) + 2));
                 const spreadRadius = 22 + sizeRatio * 62;
 
@@ -970,8 +1535,8 @@
                     species: 'torik',
                     totalPairs: totalPairsInSchool,
                     sizeRatio, spreadRadius,
-                    minY: shoreHeight + seaHeight * 0.14,
-                    maxY: shoreHeight + seaHeight * maxR
+                    minX: zone.minX, maxX: zone.maxX,
+                    minY: zone.minY, maxY: zone.maxY
                 };
                 schools.push(school);
 
@@ -1010,7 +1575,7 @@
                 minBandRatio = Math.max(0.04, sizeRatio - 0.18);
                 maxBandRatio = Math.min(0.96, sizeRatio + 0.18);
             }
-            const sy = shoreHeight + seaHeight * depthRatio;
+            const sy = syBase;
 
             let visualCount = 2;
             let spreadRadius = 14;
@@ -1031,8 +1596,8 @@
                 species: 'palamut',
                 totalPairs: totalPairsInSchool,
                 sizeRatio, spreadRadius,
-                minY: shoreHeight + seaHeight * minBandRatio,
-                maxY: shoreHeight + seaHeight * maxBandRatio
+                minX: zone.minX, maxX: zone.maxX,
+                minY: zone.minY, maxY: zone.maxY
             };
             schools.push(school);
 
@@ -1055,9 +1620,11 @@
             schools = [];
             fishes = [];
             floatingTexts = [];
-            for (let i = 0; i < 12; i++) spawnSchool(null, 'palamut');
-            for (let i = 0; i < 8; i++) spawnSchool(null, 'lufer');
-            for (let i = 0; i < 4; i++) spawnSchool(null, 'torik');
+            for (let i = 0; i < 36; i++) spawnSchool(null, 'palamut');
+            for (let i = 0; i < 24; i++) spawnSchool(null, 'lufer');
+            for (let i = 0; i < 12; i++) spawnSchool(null, 'torik');
+            for (let i = 0; i < 18; i++) spawnSchool(null, 'sardalya');
+            for (let i = 0; i < 21; i++) spawnSchool(null, 'hamsi');
         }
 
         function startGame() {
@@ -1072,6 +1639,9 @@
             gameState = 'PLAYING';
             phase = 'IDLE';
             loadGameProgress();
+            setZoom(typeof INITIAL_BOAT_ZOOM !== 'undefined' ? INITIAL_BOAT_ZOOM : 0.75);
+            cameraFollow = true;
+            clampCamera();
             resetNet();
             initWorld();
             overlayModal.classList.add('hidden');
@@ -1094,6 +1664,8 @@
             fishCountVal.textContent = Math.round(totalPairs).toLocaleString('tr-TR') + ' çift';
             luferCountVal.textContent = Math.round(totalLufer).toLocaleString('tr-TR') + ' adet';
             torikCountVal.textContent = Math.round(totalTorikPairs).toLocaleString('tr-TR') + ' çift';
+            sardalyaCountVal.textContent = Math.round(totalSardalyaKg).toLocaleString('tr-TR') + ' kg';
+            hamsiCountVal.textContent = Math.round(totalHamsiKg).toLocaleString('tr-TR') + ' kg';
             depthVal.textContent = `${getDepthAtY(boat.y)} kulaç`;
             fuelVal.textContent = `${Math.ceil(fuel)} / ${fuelCapacity} L`;
             fuelVal.className = fuel <= fuelCapacity * 0.2
@@ -1230,15 +1802,17 @@
 
         function finishPull() {
             const gapEscapeRatio = Math.min(0.99, net.gapKulac / 100);
-            let rawPalamut = 0, rawLufer = 0, rawTorik = 0;
+            let rawPalamut = 0, rawLufer = 0, rawTorik = 0, rawSardalya = 0, rawHamsi = 0;
             let luferDeepEscaped = 0;
             let palamutDepthSum = 0, palamutCount = 0;
             let torikDepthSum = 0, torikCount = 0;
 
             for (const f of net.trappedFish) {
                 const sp = f.typeKey || 'palamut';
-                const fDepth = getDepthAtY(f.y);
-                if (sp === 'lufer') {
+                const fDepth = getDepthAtY(f.y, f.x);
+                if (sp === 'sardalya') rawSardalya += f.pairs;
+                else if (sp === 'hamsi') rawHamsi += f.pairs;
+                else if (sp === 'lufer') {
                     if (fDepth > netDepthKulac) {
                         luferDeepEscaped += f.pairs;
                     } else {
@@ -1271,16 +1845,22 @@
             const luferSurvived = Math.round(rawLufer * luferKeep);
             const torikSurvived = Math.round(rawTorik * torikKeep);
 
-            const totalUnitsSurvived = palamutSurvived + torikSurvived + luferSurvived;
+            const sardalyaSurvived = Math.round(rawSardalya * (1 - gapEscapeRatio));
+            const hamsiSurvived = Math.round(rawHamsi * (1 - gapEscapeRatio));
+            const totalUnitsSurvived = palamutSurvived + torikSurvived + luferSurvived + sardalyaSurvived + hamsiSurvived;
             const capFactor = totalUnitsSurvived > maxCatchPerHaul ? (maxCatchPerHaul / totalUnitsSurvived) : 1;
 
             const caughtPalamut = Math.round(palamutSurvived * capFactor);
             const caughtLufer = Math.round(luferSurvived * capFactor);
             const caughtTorik = Math.round(torikSurvived * capFactor);
+            const caughtSardalya = Math.round(sardalyaSurvived * capFactor);
+            const caughtHamsi = Math.round(hamsiSurvived * capFactor);
 
             const earned = caughtPalamut * SPECIES_CONFIG.palamut.price
                          + caughtLufer * SPECIES_CONFIG.lufer.price
-                         + caughtTorik * SPECIES_CONFIG.torik.price;
+                         + caughtTorik * SPECIES_CONFIG.torik.price
+                         + caughtSardalya * SPECIES_CONFIG.sardalya.price
+                         + caughtHamsi * SPECIES_CONFIG.hamsi.price;
 
             const totalEscaped = Math.max(0, Math.round(rawPalamut + rawTorik + luferDeepEscaped) - (caughtPalamut + caughtTorik));
 
@@ -1289,6 +1869,8 @@
                 totalPairs += caughtPalamut;
                 totalLufer += caughtLufer;
                 totalTorikPairs += caughtTorik;
+                totalSardalyaKg += caughtSardalya;
+                totalHamsiKg += caughtHamsi;
                 sfx.catch();
                 const parts = [];
                 if (caughtTorik > 0) parts.push(`${caughtTorik.toLocaleString('tr-TR')} çift torik`);
@@ -1316,7 +1898,8 @@
 
         function ensureAccessibleFish() {
             const maxSeaDepth = getCurrentBoatLimits().maxSeaDepth;
-            const accessibleY = shoreHeight + (worldHeight - shoreHeight) * (maxSeaDepth / MAX_SEA_DEPTH);
+            const coastY = getCoastY(boat.x);
+            const accessibleY = coastY + (worldHeight - coastY) * (maxSeaDepth / MAX_SEA_DEPTH);
             const aliveSchools = new Set();
             for (const f of fishes) {
                 if (!f.caught && f.y <= accessibleY) aliveSchools.add(f.school);
@@ -1362,6 +1945,7 @@
 
         // --- Ana Güncelleme Döngüsü ---
         function update(dt) {
+            updateEngineSound(dt);
             sonarAngle = (sonarAngle + dt * 2.4) % (Math.PI * 2);
 
             if (gameState !== 'PLAYING') return;
@@ -1394,10 +1978,21 @@
                     updateHud();
                     updateUIState();
                 }
+            } else if (phase === 'PULLING') {
+                boat.speed = 0;
+                autopilotTarget = null;
             } else {
-                const mag = Math.hypot(joystick.dx, joystick.dy);
+                let inputX = joystick.dx;
+                let inputY = joystick.dy;
+                if (!joystick.active && autopilotTarget) {
+                    const dx = autopilotTarget.x - boat.x;
+                    const dy = autopilotTarget.y - boat.y;
+                    if (Math.hypot(dx, dy) < 45) autopilotTarget = null;
+                    else { inputX = dx / Math.hypot(dx, dy); inputY = dy / Math.hypot(dx, dy); }
+                }
+                const mag = Math.hypot(inputX, inputY);
                 if (mag > 0.08 && fuel > 0) {
-                    const targetAngle = Math.atan2(joystick.dy, joystick.dx);
+                    const targetAngle = Math.atan2(inputY, inputX);
                     let diff = targetAngle - boat.angle;
                     while (diff > Math.PI) diff -= Math.PI * 2;
                     while (diff < -Math.PI) diff += Math.PI * 2;
@@ -1429,19 +2024,13 @@
                     }
                 }
 
+                const previousX = boat.x;
+                const previousY = boat.y;
                 boat.x += Math.cos(boat.angle) * boat.speed * dt;
                 boat.y += Math.sin(boat.angle) * boat.speed * dt;
                 boat.x = Math.max(30, Math.min(worldWidth - 30, boat.x));
-                const maxAllowedY = shoreHeight + (worldHeight - shoreHeight) * (getCurrentBoatLimits().maxSeaDepth / MAX_SEA_DEPTH);
-                if (boat.y > maxAllowedY && getCurrentBoatLimits().maxSeaDepth < MAX_SEA_DEPTH) {
-                    boat.y = maxAllowedY;
-                    const now = performance.now();
-                    if (now - lastDepthWarnTime > 2000) {
-                        lastDepthWarnTime = now;
-                        addFloatingText(boat.x, boat.y - 30, `${boatLengthMeters}m tekne maks ${getCurrentBoatLimits().maxSeaDepth} kulaca açılabilir!`, '#fbbf24');
-                    }
-                }
-                boat.y = Math.max(shoreHeight + 25, Math.min(worldHeight - 30, boat.y));
+                boat.y = Math.max(30, Math.min(worldHeight - 30, boat.y));
+                keepInWater(boat, previousX, previousY);
             }
 
             if (phase === 'DEPLOYING') {
@@ -1488,12 +2077,27 @@
                     s.angle += (Math.random() - 0.5) * 1.4;
                     s.turnTimer = 2 + Math.random() * 4;
                 }
+                const previousX = s.x;
+                const previousY = s.y;
                 s.x += Math.cos(s.angle) * s.speed * dt;
                 s.y += Math.sin(s.angle) * s.speed * dt;
-                if (s.x < 140 || s.x > worldWidth - 140) s.angle = Math.PI - s.angle;
+                const sMinX = s.minX !== undefined ? s.minX : 140;
+                const sMaxX = s.maxX !== undefined ? s.maxX : worldWidth - 140;
+                if (s.x < sMinX || s.x > sMaxX) s.angle = Math.PI - s.angle;
                 if (s.y < s.minY || s.y > s.maxY) s.angle = -s.angle;
-                s.x = Math.max(140, Math.min(worldWidth - 140, s.x));
+                s.x = Math.max(sMinX, Math.min(sMaxX, s.x));
                 s.y = Math.max(s.minY, Math.min(s.maxY, s.y));
+                if (keepInWater(s, previousX, previousY)) {
+                    // Turn the whole school toward nearby open water so followers do not press into shore.
+                    const probeDistance = 90;
+                    const candidates = [s.angle + 0.65, s.angle - 0.65, s.angle + 1.25, s.angle - 1.25, s.angle + Math.PI];
+                    const openAngle = candidates.find(angle =>
+                        !isInsideLand(s.x + Math.cos(angle) * probeDistance, s.y + Math.sin(angle) * probeDistance)
+                    );
+                    if (openAngle !== undefined) s.angle = openAngle;
+                    else s.angle += Math.PI;
+                    s.turnTimer = 0.8;
+                }
             }
 
             for (const f of fishes) {
@@ -1524,13 +2128,16 @@
                     f.vx = (f.vx / sp) * f.maxSp;
                     f.vy = (f.vy / sp) * f.maxSp;
                 }
+                const previousX = f.x;
+                const previousY = f.y;
                 f.x += f.vx * dt;
                 f.y += f.vy * dt;
 
                 if (phase === 'DEPLOYING') bounceFishOffNet(f);
 
                 f.x = Math.max(30, Math.min(worldWidth - 30, f.x));
-                f.y = Math.max(shoreHeight + 25, Math.min(worldHeight - 30, f.y));
+                f.y = Math.max(30, Math.min(worldHeight - 30, f.y));
+                keepInWater(f, previousX, previousY);
             }
 
             for (const ft of floatingTexts) {
@@ -1539,12 +2146,19 @@
             }
             floatingTexts = floatingTexts.filter(ft => ft.life > 0);
 
-            const targetCamX = boat.x - viewW / 2;
-            const targetCamY = boat.y - viewH / 2;
-            camera.x += (targetCamX - camera.x) * Math.min(1, dt * 6);
-            camera.y += (targetCamY - camera.y) * Math.min(1, dt * 6);
-            camera.x = Math.max(0, Math.min(Math.max(0, worldWidth - viewW), camera.x));
-            camera.y = Math.max(0, Math.min(Math.max(0, worldHeight - viewH), camera.y));
+            // Harita otomatik olarak tekneyi takip etsin (manuel sürükleme dışındayken)
+            if (joystick.active || autopilotTarget || Math.abs(boat.speed) > 5) {
+                cameraFollow = true;
+            }
+            if (cameraFollow && !mapPan.active) {
+                const targetX = boat.x - (viewW / camera.zoom) / 2;
+                const targetY = boat.y - (viewH / camera.zoom) / 2;
+                const smooth = 1 - Math.exp(-8 * dt);
+                camera.x += (targetX - camera.x) * smooth;
+                camera.y += (targetY - camera.y) * smooth;
+            }
+
+            clampCamera();
 
             updateHud();
         }
@@ -1635,59 +2249,171 @@
         }
 
         function draw() {
-            ctx.clearRect(0, 0, viewW, viewH);
+            ctx.fillStyle = '#3f8db8';
+            ctx.fillRect(0, 0, viewW, viewH);
 
             ctx.save();
+            ctx.scale(camera.zoom, camera.zoom);
             ctx.translate(-camera.x, -camera.y);
 
-            const seaGrad = ctx.createLinearGradient(0, shoreHeight, 0, worldHeight);
-            seaGrad.addColorStop(0, '#0ea5e9');
-            seaGrad.addColorStop(0.5, '#0369a1');
-            seaGrad.addColorStop(1, '#082f49');
-            ctx.fillStyle = seaGrad;
-            ctx.fillRect(0, shoreHeight, worldWidth, worldHeight - shoreHeight);
-
-            const depthLimitY = shoreHeight + (worldHeight - shoreHeight) * (netDepthKulac / MAX_SEA_DEPTH);
+            // Gerçekçi batimetri renk katmanı (derinlik değerleriyle birebir senkronize) + keskin vektör kıyılar
             ctx.save();
-            ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
-            ctx.lineWidth = 2;
-            ctx.setLineDash([12, 10]);
-            ctx.beginPath();
-            ctx.moveTo(0, depthLimitY);
-            ctx.lineTo(worldWidth, depthLimitY);
-            ctx.stroke();
-            ctx.setLineDash([]);
+            ctx.imageSmoothingEnabled = true;
+            ctx.drawImage(bathymetryCanvas, 0, 0, worldWidth, worldHeight);
             ctx.restore();
 
-            ctx.fillStyle = '#d6c39c';
-            ctx.fillRect(0, 0, worldWidth, shoreHeight);
-            ctx.fillStyle = '#15803d';
-            ctx.fillRect(0, 0, worldWidth, shoreHeight - 28);
+            // Açık sularda hafif hareketli dalga parıltıları
+            const waveTime = performance.now() * 0.00035;
+            const left = Math.max(0, camera.x - 40);
+            const top = Math.max(0, camera.y - 40);
+            const right = Math.min(worldWidth, camera.x + viewW / camera.zoom + 40);
+            const bottom = Math.min(worldHeight, camera.y + viewH / camera.zoom + 40);
+            const spacing = 220;
+            for (let row = Math.floor(top / spacing); row <= Math.ceil(bottom / spacing); row++) {
+                for (let col = Math.floor(left / spacing); col <= Math.ceil(right / spacing); col++) {
+                    const seed = (row * 73 + col * 151) % 97;
+                    const x = col * spacing + (row % 2) * 80 + seed;
+                    const y = row * spacing + ((col * 29) % 45);
+                    if (isInsideLand(x, y)) continue;
+                    const drift = Math.sin(waveTime + row * 0.7 + col * 0.35) * 8;
+                    const length = 22 + ((seed * 13) % 26);
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${0.24 + (seed % 4) * 0.05})`;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(x + drift, y);
+                    ctx.quadraticCurveTo(x + length / 2 + drift, y - 3, x + length + drift, y);
+                    ctx.stroke();
+                }
+            }
 
-            // Mazot İskelesi Çizimi
+            // Keskin vektör adalar ve anakara (kum/yerleşim + yeşil tepe dokusu)
             ctx.save();
-            ctx.fillStyle = 'rgba(251, 146, 60, 0.16)';
-            ctx.strokeStyle = 'rgba(251, 146, 60, 0.75)';
+            ctx.fillStyle = '#f4efe3';
+            ctx.fill(vectorLandPath);
+            ctx.clip(vectorLandPath);
+            ctx.fillStyle = '#d0f0d7';
+            ctx.fill(vectorGreenPath);
+            ctx.restore();
+
+            ctx.save();
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#d1ccc0';
+            ctx.lineWidth = Math.max(2, 1.5 / camera.zoom);
+            ctx.stroke(vectorLandPath);
+            ctx.restore();
+
+            // Yakınlaşma seviyesine göre keskin vektör yer isimleri
+            if (vectorLabels.length > 0) {
+                ctx.save();
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                for (const lbl of vectorLabels) {
+                    if (lbl.x < left - 300 || lbl.x > right + 300 || lbl.y < top - 150 || lbl.y > bottom + 150) continue;
+                    const isIsland = lbl.kind === 'island';
+                    if (!isIsland && camera.zoom < 0.14) continue;
+                    const screenPx = isIsland ? 15 : 12;
+                    const fontSize = screenPx / Math.max(0.01, camera.zoom);
+                    ctx.font = `${isIsland ? 'italic 700' : '600'} ${fontSize}px Inter, sans-serif`;
+                    ctx.lineWidth = Math.max(2, fontSize * 0.24);
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+                    ctx.strokeText(lbl.text, lbl.x, lbl.y);
+                    ctx.fillStyle = isIsland ? '#1e293b' : '#334155';
+                    ctx.fillText(lbl.text, lbl.x, lbl.y);
+                }
+                ctx.restore();
+            }
+
+            // Liman ve Mazot İskelesi Çizimi (Tuzla kuzeybatı koyu)
+            ctx.save();
+            // İkmal alanı dairesi
+            ctx.fillStyle = 'rgba(251, 146, 60, 0.14)';
+            ctx.strokeStyle = 'rgba(251, 146, 60, 0.72)';
             ctx.lineWidth = 2;
             ctx.setLineDash([8, 6]);
             ctx.beginPath();
-            ctx.arc(DOCK.x, DOCK.y + DOCK.height * 0.6, DOCK.refuelRadius, 0, Math.PI * 2);
+            ctx.arc(DOCK.x - 45, DOCK.y, DOCK.refuelRadius, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
             ctx.setLineDash([]);
 
+            // Taş mendirek (koyu kuzeyden ve batıdan koruyan L şeklinde dalgakıran)
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 26;
+            ctx.beginPath();
+            ctx.moveTo(DOCK.x + 175, DOCK.y - 165);
+            ctx.lineTo(DOCK.x - 10, DOCK.y - 175);
+            ctx.lineTo(DOCK.x - 95, DOCK.y - 115);
+            ctx.stroke();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 14;
+            ctx.stroke();
+
+            // Güney küçük koruma mendireği
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 22;
+            ctx.beginPath();
+            ctx.moveTo(DOCK.x + 120, DOCK.y + 125);
+            ctx.lineTo(DOCK.x - 55, DOCK.y + 115);
+            ctx.stroke();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 11;
+            ctx.stroke();
+
+            // Liman giriş fener ışıkları (yeşil sancak, kırmızı iskele)
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.arc(DOCK.x - 95, DOCK.y - 115, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(DOCK.x - 55, DOCK.y + 115, 7, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kıyıya bağlanan ahşap ana iskele
             ctx.fillStyle = '#78350f';
-            ctx.fillRect(DOCK.x - DOCK.width / 2, DOCK.y - 12, DOCK.width, DOCK.height);
+            ctx.fillRect(DOCK.x - DOCK.width / 2, DOCK.y - DOCK.height / 2, DOCK.width + 65, DOCK.height);
+            ctx.strokeStyle = '#92400e';
+            ctx.lineWidth = 2;
+            for (let px = DOCK.x - DOCK.width / 2 + 12; px < DOCK.x + DOCK.width / 2 + 60; px += 14) {
+                ctx.beginPath();
+                ctx.moveTo(px, DOCK.y - DOCK.height / 2);
+                ctx.lineTo(px, DOCK.y + DOCK.height / 2);
+                ctx.stroke();
+            }
+            // Bağlama babaları
+            ctx.fillStyle = '#1e293b';
+            for (const bx of [DOCK.x - DOCK.width / 2 + 16, DOCK.x - 10, DOCK.x + 65]) {
+                ctx.beginPath();
+                ctx.arc(bx, DOCK.y - DOCK.height / 2 + 6, 4.5, 0, Math.PI * 2);
+                ctx.arc(bx, DOCK.y + DOCK.height / 2 - 6, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Mazot ikmal kulübesi
             ctx.fillStyle = '#ea580c';
-            ctx.fillRect(DOCK.x - 36, DOCK.y - 26, 72, 26);
+            ctx.fillRect(DOCK.x - 38, DOCK.y - 18, 76, 36);
+            ctx.strokeStyle = '#ffedd5';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(DOCK.x - 38, DOCK.y - 18, 76, 36);
             ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 12px Inter, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('MAZOT', DOCK.x, DOCK.y - 8);
+            ctx.textBaseline = 'middle';
+            ctx.fillText('MAZOT', DOCK.x, DOCK.y);
+
+            // Liman etiketi
+            ctx.font = 'bold 13px Inter, sans-serif';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.lineWidth = 3;
+            ctx.strokeText('TUZLA LİMANI', DOCK.x + 15, DOCK.y - 196);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillText('TUZLA LİMANI', DOCK.x + 15, DOCK.y - 196);
             ctx.restore();
 
             for (const f of fishes) {
-                if (f.x < camera.x - 36 || f.x > camera.x + viewW + 36 || f.y < camera.y - 36 || f.y > camera.y + viewH + 36) continue;
+                if (f.x < camera.x - 36 || f.x > camera.x + viewW / camera.zoom + 36 || f.y < camera.y - 36 || f.y > camera.y + viewH / camera.zoom + 36) continue;
                 const ang = Math.atan2(f.vy, f.vx);
                 const spCfg = SPECIES_CONFIG[f.typeKey] || SPECIES_CONFIG.palamut;
                 const fishScale = (0.85 + f.school.sizeRatio * 0.55) * spCfg.scale;
@@ -1810,25 +2536,132 @@
             ctx.save();
             ctx.translate(boat.x, boat.y);
             ctx.rotate(boat.angle);
+            const boatTier = Math.max(0, Math.min(4, boatLengthMeters - 8));
+            const hullLengthByMeter = { 8: 24, 9: 28, 10: 33, 11: 39, 12: 46 };
+            const hullWidthByMeter = { 8: 9, 9: 10, 10: 11.5, 11: 13, 12: 15 };
+            const hullLength = hullLengthByMeter[boatLengthMeters] || 22;
+            const hullHalfWidth = hullWidthByMeter[boatLengthMeters] || 10;
+            const sternX = -hullLength;
             ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
             ctx.beginPath();
-            ctx.ellipse(-2, 4, 24, 12, 0, 0, Math.PI * 2);
+            ctx.ellipse(-hullLength * 0.42, 4, hullLength * 1.08, hullHalfWidth * 1.2, 0, 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillStyle = '#f8fafc';
-            ctx.strokeStyle = '#1e293b';
-            ctx.lineWidth = 2;
+
+            // Referanstaki gibi üstten görünen, açık renkli ve kalın bordalı balıkçı teknesi.
+            ctx.fillStyle = '#26384a';
+            ctx.strokeStyle = '#172b3b';
+            ctx.lineWidth = 2.2;
             ctx.beginPath();
-            ctx.moveTo(24, 0);
-            ctx.quadraticCurveTo(10, 13, -20, 10);
-            ctx.lineTo(-22, -10);
-            ctx.quadraticCurveTo(10, -13, 24, 0);
+            ctx.moveTo(hullLength, 0);
+            ctx.quadraticCurveTo(hullLength * 0.78, hullHalfWidth * 0.95, sternX + 5, hullHalfWidth * 0.78);
+            ctx.quadraticCurveTo(sternX - 2, hullHalfWidth * 0.58, sternX, 0);
+            ctx.quadraticCurveTo(sternX - 2, -hullHalfWidth * 0.58, sternX + 5, -hullHalfWidth * 0.78);
+            ctx.quadraticCurveTo(hullLength * 0.78, -hullHalfWidth * 0.95, hullLength, 0);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = '#ef4444';
-            ctx.fillRect(-10, -6, 14, 12);
-            ctx.fillStyle = '#e0f2fe';
-            ctx.fillRect(0, -4, 4, 8);
+
+            // Canlı borda çizgisi ve açık renkli iç güverte.
+            ctx.strokeStyle = boatTier >= 3 ? '#ef5962' : '#39a9b5';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(hullLength * 0.88, 0);
+            ctx.quadraticCurveTo(hullLength * 0.72, hullHalfWidth * 0.7, sternX + 7, hullHalfWidth * 0.56);
+            ctx.quadraticCurveTo(sternX + 3, 0, sternX + 7, -hullHalfWidth * 0.56);
+            ctx.quadraticCurveTo(hullLength * 0.72, -hullHalfWidth * 0.7, hullLength * 0.88, 0);
+            ctx.stroke();
+
+            const deckInset = boatTier === 0 ? 4 : 5;
+            ctx.fillStyle = '#d9d2bd';
+            ctx.beginPath();
+            ctx.moveTo(hullLength - deckInset, 0);
+            ctx.quadraticCurveTo(hullLength * 0.72, hullHalfWidth * 0.55, sternX + deckInset, hullHalfWidth * 0.43);
+            ctx.lineTo(sternX + deckInset, -hullHalfWidth * 0.43);
+            ctx.quadraticCurveTo(hullLength * 0.72, -hullHalfWidth * 0.55, hullLength - deckInset, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            // 8 m: avcı teknesi. 9 m: ağ sepetleri. 10 m: yükseltilmiş kabin.
+            // 11 m: vinçli geniş güverte. 12 m: büyük profesyonel tekne donanımı.
+            if (boatTier === 0) {
+                ctx.fillStyle = '#ef5350';
+                ctx.fillRect(-hullLength * 0.25, -hullHalfWidth * 0.42, hullLength * 0.18, hullHalfWidth * 0.84);
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(-hullLength * 0.31, -hullHalfWidth * 0.22, hullLength * 0.07, hullHalfWidth * 0.44);
+            } else if (boatTier === 1) {
+                for (const side of [-1, 1]) {
+                    ctx.fillStyle = side < 0 ? '#527b69' : '#d78043';
+                    ctx.beginPath();
+                    ctx.ellipse(-hullLength * 0.53, side * hullHalfWidth * 0.25, 3, 2, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#49545a';
+                    ctx.lineWidth = 0.8;
+                    ctx.stroke();
+                }
+                ctx.fillStyle = '#e85b58';
+                ctx.fillRect(-hullLength * 0.22, -hullHalfWidth * 0.47, hullLength * 0.2, hullHalfWidth * 0.94);
+                ctx.fillStyle = '#8bd0de';
+                ctx.fillRect(-hullLength * 0.15, -hullHalfWidth * 0.34, hullLength * 0.1, hullHalfWidth * 0.68);
+            } else {
+                // Kabin: beyaz çerçeve, cam ve kırmızı çatı.
+                const cabinX = boatTier === 2 ? -hullLength * 0.28 : -hullLength * 0.12;
+                const cabinW = boatTier === 2 ? hullLength * 0.32 : hullLength * 0.27;
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(cabinX, -hullHalfWidth * 0.49, cabinW, hullHalfWidth * 0.98);
+                ctx.strokeStyle = '#34495a';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(cabinX, -hullHalfWidth * 0.49, cabinW, hullHalfWidth * 0.98);
+                ctx.fillStyle = '#c94f55';
+                ctx.fillRect(cabinX + cabinW * 0.2, -hullHalfWidth * 0.39, cabinW * 0.58, hullHalfWidth * 0.78);
+                ctx.fillStyle = '#a9dce5';
+                ctx.fillRect(cabinX + cabinW * 0.05, -hullHalfWidth * 0.28, cabinW * 0.18, hullHalfWidth * 0.56);
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.arc(cabinX + cabinW * 0.54, 0, Math.max(1.2, hullHalfWidth * 0.12), 0, Math.PI * 2);
+                ctx.fill();
+
+                // Balık kasaları ve çalışma alanı, her seviyede büyüyen kıç güverteye yerleşir.
+                ctx.fillStyle = '#bd7042';
+                ctx.fillRect(sternX + deckInset + 2, -hullHalfWidth * 0.32, hullLength * 0.16, hullHalfWidth * 0.25);
+                ctx.fillStyle = '#57836e';
+                ctx.fillRect(sternX + deckInset + 2, hullHalfWidth * 0.08, hullLength * 0.16, hullHalfWidth * 0.22);
+                if (boatTier >= 3) {
+                    // Vinç kolu.
+                    ctx.strokeStyle = '#e9b84c';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(-hullLength * 0.55, -hullHalfWidth * 0.4);
+                    ctx.lineTo(-hullLength * 0.78, -hullHalfWidth * 1.38);
+                    ctx.lineTo(-hullLength * 0.16, -hullHalfWidth * 0.38);
+                    ctx.stroke();
+                    ctx.fillStyle = '#e9b84c';
+                    ctx.beginPath();
+                    ctx.arc(-hullLength * 0.55, -hullHalfWidth * 0.4, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                if (boatTier === 4) {
+                    // Son seviyede geniş sancak/iskele donanımı, iki ağ makarası ve radar.
+                    ctx.fillStyle = '#647887';
+                    ctx.fillRect(-hullLength * 0.78, -hullHalfWidth * 0.78, hullLength * 0.12, hullHalfWidth * 0.28);
+                    ctx.fillRect(-hullLength * 0.78, hullHalfWidth * 0.5, hullLength * 0.12, hullHalfWidth * 0.28);
+                    ctx.strokeStyle = '#d5e0e5';
+                    ctx.lineWidth = 1;
+                    for (const side of [-1, 1]) {
+                        ctx.beginPath();
+                        ctx.ellipse(-hullLength * 0.42, side * hullHalfWidth * 0.64, 2.1, 3.4, 0, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                    ctx.strokeStyle = '#e9b84c';
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.moveTo(hullLength * 0.48, -hullHalfWidth * 0.25);
+                    ctx.lineTo(hullLength * 0.78, -hullHalfWidth * 1.2);
+                    ctx.stroke();
+                    ctx.fillStyle = '#60d4c5';
+                    ctx.fillRect(-hullLength * 0.08, -hullHalfWidth * 0.84, hullLength * 0.16, 2);
+                    ctx.fillRect(-hullLength * 0.08, hullHalfWidth * 0.72, hullLength * 0.16, 2);
+                }
+            }
             ctx.restore();
 
             for (const ft of floatingTexts) {
@@ -1869,8 +2702,10 @@
         updateHud();
         updateUIState();
         initWorld();
-        camera.x = Math.max(0, boat.x - viewW / 2);
-        camera.y = Math.max(0, boat.y - viewH / 2);
+        const INITIAL_BOAT_ZOOM = 0.75;
+        setZoom(INITIAL_BOAT_ZOOM);
+        cameraFollow = true;
+        clampCamera();
         window.onload = () => {
             resize();
             requestAnimationFrame(loop);
@@ -1878,3 +2713,4 @@
     </script>
 </body>
 </html>
+<!-- selo -->
