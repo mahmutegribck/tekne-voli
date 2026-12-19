@@ -73,7 +73,7 @@
             <div class="w-px h-6 bg-slate-600/70"></div>
             <div>
                 <div class="text-[10px] text-orange-300 font-semibold uppercase tracking-wider">Mazot</div>
-                <div id="fuelVal" class="text-sm sm:text-base font-extrabold text-orange-200 leading-tight">100 / 100 LT</div>
+                <div id="fuelVal" class="text-sm sm:text-base font-extrabold text-orange-200 leading-tight">100 / 100 L</div>
             </div>
 
         </div>
@@ -145,7 +145,7 @@
                 <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-3 flex items-center justify-between gap-2">
                     <div>
                         <div class="text-xs font-bold text-white">Mazot Deposu</div>
-                        <div id="shopTankInfo" class="text-[11px] text-slate-400">100 LT (+50 LT)</div>
+                        <div id="shopTankInfo" class="text-[11px] text-slate-400">100 L (+50 L)</div>
                     </div>
                     <button id="buyTankBtn" type="button" class="px-3 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-[11px] transition active:scale-95">
                         150.000 TL
@@ -182,7 +182,7 @@
             <h1 id="modalTitle" class="text-2xl sm:text-3xl font-extrabold text-white mb-2">Karadeniz Voli Avı</h1>
             <p id="modalDesc" class="text-slate-300 text-sm mb-5 leading-relaxed">
                 Sol alttaki <b>joystick</b> ile tekneyi sür, <b>sonardan</b> yakın palamut sürülerini bul.
-                Başlangıç: <b>80 HP Fiat motor</b>, <b>100 LT mazot deposu</b>, <b>3 boy (210 kulaç)</b> ağ ve <b>8m tekne</b>.
+                Başlangıç: <b>80 HP Fiat motor</b>, <b>100 L mazot deposu</b>, <b>3 boy (210 kulaç)</b> ağ ve <b>8m tekne</b>.
                 <br><br>
                 <span class="text-amber-300 font-semibold">Dikkat:</span> Mazotun litresi <b>80 TL</b>. Motor büyüdükçe tüketim artar; mazot bitmeden kıyıdaki <b>Mazot İskelesi</b>'ne yanaş!
             </p>
@@ -731,7 +731,7 @@
                 score = Math.max(0, score - spent);
                 fuel = Math.min(fuelCapacity, fuel + affordableLiters);
                 sfx.refuel();
-                addFloatingText(boat.x, boat.y - 34, `+${affordableLiters.toFixed(1)} LT alındı (-${spent.toLocaleString('tr-TR')} TL)`, '#fdba74');
+                addFloatingText(boat.x, boat.y - 34, `+${affordableLiters.toFixed(1)} L alındı (-${spent.toLocaleString('tr-TR')} TL)`, '#fdba74');
             }
             saveGameProgress();
             updateHud();
@@ -749,7 +749,7 @@
             shopNetDepthInfo.textContent = `${netDepthKulac} / ${limits.maxDepth} kulaç`;
             shopBoatInfo.textContent = `${boatLengthMeters}m • Maks ${maxCatchPerHaul.toLocaleString('tr-TR')} çift`;
             shopEngineInfo.textContent = `${engineHp} HP Fiat • Hız & tüketim`;
-            shopTankInfo.textContent = `${fuelCapacity} LT (maks 400 LT)`;
+            shopTankInfo.textContent = `${fuelCapacity} L (maks 400 L)`;
 
             const atGlobalMaxBoy = netBoyCount >= 6;
             const atBoatMaxBoy = netBoyCount >= limits.maxBoy;
@@ -865,7 +865,7 @@
                 tankCost = Math.round(tankCost * 1.7);
                 sfx.catch();
                 saveGameProgress();
-                addFloatingText(boat.x, boat.y - 34, `Depo büyüdü: ${fuelCapacity} LT!`, '#fde047');
+                addFloatingText(boat.x, boat.y - 34, `Depo büyüdü: ${fuelCapacity} L!`, '#fde047');
                 updateHud(); updateShopUI();
             }
         });
@@ -1095,7 +1095,7 @@
             luferCountVal.textContent = Math.round(totalLufer).toLocaleString('tr-TR') + ' adet';
             torikCountVal.textContent = Math.round(totalTorikPairs).toLocaleString('tr-TR') + ' çift';
             depthVal.textContent = `${getDepthAtY(boat.y)} kulaç`;
-            fuelVal.textContent = `${Math.ceil(fuel)} / ${fuelCapacity} LT`;
+            fuelVal.textContent = `${Math.ceil(fuel)} / ${fuelCapacity} L`;
             fuelVal.className = fuel <= fuelCapacity * 0.2
                 ? 'text-sm sm:text-base font-extrabold text-rose-400 leading-tight'
                 : 'text-sm sm:text-base font-extrabold text-orange-200 leading-tight';
