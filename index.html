@@ -3723,7 +3723,45 @@
             ctx.restore();
         }
 
+        // Yağış ekran koordinatlarında çizilir; yakınlaştırmadan etkilenmez.
+        function drawWeatherEffects(weather, time) {
+            const rain = weather.name === 'Yağmurlu';
+            const snow = weather.name === 'Karlı';
+            if (!rain && !snow) return;
+            ctx.save();
+            ctx.fillStyle = rain ? 'rgba(28, 50, 68, 0.12)' : 'rgba(210, 229, 240, 0.09)';
+            ctx.fillRect(0, 0, viewW, viewH);
+            const count = Math.min(rain ? 200 : 130, Math.ceil(viewW * viewH / (rain ? 5500 : 8500)));
+            ctx.beginPath();
+            for (let i = 0; i < count; i++) {
+                const seedX = (i * 137.51) % 1;
+                const seedY = (i * 73.37) % 1;
+                const speed = rain ? 420 + (i % 5) * 35 : 35 + (i % 5) * 9;
+                const y = (seedY * (viewH + 30) + time * speed) % (viewH + 30) - 15;
+                const x = (seedX * (viewW + 40) + time * (rain ? -75 : 12) + (snow ? Math.sin(time * 1.5 + i) * 12 : 0) + viewW * 100) % (viewW + 40) - 20;
+                if (rain) {
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x - 5, y + 15);
+                } else {
+                    ctx.moveTo(x + 1.5 + i % 2, y);
+                    ctx.arc(x, y, 1.5 + i % 2, 0, Math.PI * 2);
+                }
+            }
+            if (rain) {
+                ctx.strokeStyle = 'rgba(204, 231, 250, 0.7)';
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
         function draw() {
+            const weather = getWeather();
+            const windy = weather.name === 'Rüzgarlı';
+            const time = performance.now() / 1000;
             ctx.fillStyle = '#3f8db8';
             ctx.fillRect(0, 0, viewW, viewH);
 
@@ -3738,25 +3776,25 @@
             ctx.restore();
 
             // Açık sularda hafif hareketli dalga parıltıları
-            const waveTime = performance.now() * 0.00035;
+            const waveTime = time * (windy ? 1.8 : 0.35);
             const left = Math.max(0, camera.x - 40);
             const top = Math.max(0, camera.y - 40);
             const right = Math.min(worldWidth, camera.x + viewW / camera.zoom + 40);
             const bottom = Math.min(worldHeight, camera.y + viewH / camera.zoom + 40);
-            const spacing = 220;
+            const spacing = windy ? 140 : 220;
             for (let row = Math.floor(top / spacing); row <= Math.ceil(bottom / spacing); row++) {
                 for (let col = Math.floor(left / spacing); col <= Math.ceil(right / spacing); col++) {
                     const seed = (row * 73 + col * 151) % 97;
                     const x = col * spacing + (row % 2) * 80 + seed;
                     const y = row * spacing + ((col * 29) % 45);
                     if (isInsideLand(x, y)) continue;
-                    const drift = Math.sin(waveTime + row * 0.7 + col * 0.35) * 8;
-                    const length = 22 + ((seed * 13) % 26);
-                    ctx.strokeStyle = `rgba(255, 255, 255, ${0.24 + (seed % 4) * 0.05})`;
-                    ctx.lineWidth = 2;
+                    const drift = Math.sin(waveTime + row * 0.7 + col * 0.35) * (windy ? 22 : 8);
+                    const length = (windy ? 40 : 22) + ((seed * 13) % 26);
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${(windy ? 0.45 : 0.24) + (seed % 4) * 0.05})`;
+                    ctx.lineWidth = windy ? 3 : 2;
                     ctx.beginPath();
                     ctx.moveTo(x + drift, y);
-                    ctx.quadraticCurveTo(x + length / 2 + drift, y - 3, x + length + drift, y);
+                    ctx.quadraticCurveTo(x + length / 2 + drift, y - (windy ? 12 : 3), x + length + drift, y);
                     ctx.stroke();
                 }
             }
@@ -4014,6 +4052,7 @@
             }
 
             ctx.restore();
+            drawWeatherEffects(weather, time);
             drawSonar();
         }
 
