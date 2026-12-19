@@ -565,7 +565,7 @@
             return `${change > 0 ? '+' : ''}%${change}`;
         }
         const COOP_AMOUNTS = { palamut: 30, lufer: 20, torik: 10, sardalya: 2, hamsi: 3 };
-        const ICE_PRICE = 250;
+        const ICE_PRICE = 3_000;
         const ICE_PACK_MS = 5 * 60_000;
         const RESCUE_FUEL_LITERS = 10;
         const START_BOAT_POS = {
@@ -573,7 +573,7 @@
             y: NET_PORT.y,
             angle: -Math.PI * 0.85
         };
-        const RESCUE_FEE = 50000;
+        const RESCUE_FEE = 15_000;
         let isTowing = false;
         const rescueBoat = { x: DOCK.x - 115, y: DOCK.y + 35, angle: Math.PI, active: false };
 
@@ -592,9 +592,9 @@
         const BASE_NET_RETENTION = 0.65;
         const NET_QUALITY_BONUS = 10;
         const NET_UPGRADES = {
-            boy: { label: 'Boy', min: 3, max: 6, price: 1_000_000, boatLimit: 'maxBoy' },
-            depth: { label: 'Derinlik', min: 8, max: 18, price: 100_000, boatLimit: 'maxDepth' },
-            quality: { label: 'Kalite', min: 1, max: 5, price: 150_000 }
+            boy: { label: 'Boy', min: 3, max: 6, price: 140_000, boatLimit: 'maxBoy' },
+            depth: { label: 'Derinlik', min: 8, max: 18, price: 60_000, boatLimit: 'maxDepth' },
+            quality: { label: 'Kalite', min: 1, max: 5, price: 90_000 }
         };
         const STARTER_NET_UPGRADES = { boy: NET_UPGRADES.boy.min, depth: NET_UPGRADES.depth.min, quality: NET_UPGRADES.quality.min };
         let netUpgrades = {};
@@ -646,11 +646,11 @@
         // Makine ve Mazot ayarları
         const STARTER_ENGINE = { id: 'fiat', brand: 'Fiat', hp: 80 };
         const ENGINE_CATALOG = [
-            { id: 'sole', brand: 'Solé Diesel', hp: 110, price: 220000 },
-            { id: 'yanmar', brand: 'Yanmar', hp: 140, price: 400000 },
-            { id: 'perkins', brand: 'Perkins', hp: 170, price: 650000 },
-            { id: 'volvo-penta', brand: 'Volvo Penta', hp: 200, price: 975000 },
-            { id: 'cummins', brand: 'Cummins', hp: 240, price: 1450000 }
+            { id: 'sole', brand: 'Solé Diesel', hp: 110, price: 140000 },
+            { id: 'yanmar', brand: 'Yanmar', hp: 140, price: 260000 },
+            { id: 'perkins', brand: 'Perkins', hp: 170, price: 420000 },
+            { id: 'volvo-penta', brand: 'Volvo Penta', hp: 200, price: 650000 },
+            { id: 'cummins', brand: 'Cummins', hp: 240, price: 950000 }
         ];
         let currentEngine = STARTER_ENGINE;
         let fuelCapacity = 100;     // Başlangıç: 100 litre depo
@@ -689,8 +689,18 @@
         }
 
         // Yükseltme maliyetleri
-        let boatCost = 1000000;
-        let tankCost = 150000;
+        const BOAT_UPGRADE_BASE = 300_000;
+        const TANK_UPGRADE_BASE = 35_000;
+        const BOAT_UPGRADE_GROWTH = 1.7;
+        const TANK_UPGRADE_GROWTH = 1.45;
+        const NET_UPGRADE_GROWTH = 1.45;
+        function upgradeCost(base, growth, levels) {
+            let price = base;
+            for (let i = 0; i < levels; i++) price = Math.round(price * growth);
+            return price;
+        }
+        let boatCost = BOAT_UPGRADE_BASE;
+        let tankCost = TANK_UPGRADE_BASE;
 
         const BOAT_LIMITS = {
             8:  { maxBoy: 4, maxDepth: 9,  maxSeaDepth: MAX_SEA_DEPTH },
@@ -1243,7 +1253,7 @@
             },
             lufer: {
                 name: 'Lüfer', unit: 'tane',
-                price: 500,
+                price: 300,
                 scale: 1.55,
                 bodyColor: '#facc15',
                 finColor: '#ca8a04',
@@ -1251,18 +1261,18 @@
             },
             torik: {
                 name: 'Torik', unit: 'çift',
-                price: 4000,
+                price: 1800,
                 scale: 2.35,
                 bodyColor: '#fda4af',
                 finColor: '#881337',
                 sonarColor: '#fb7185'
             },
             sardalya: {
-                name: 'Sardalya', unit: 'kasa', price: 220 * KG_PER_CRATE, capacityCost: KG_PER_CRATE, scale: 0.85,
+                name: 'Sardalya', unit: 'kasa', price: 200 * KG_PER_CRATE, capacityCost: KG_PER_CRATE, scale: 0.85,
                 bodyColor: '#cbd5e1', finColor: '#64748b', sonarColor: '#e2e8f0'
             },
             hamsi: {
-                name: 'Hamsi', unit: 'kasa', price: 300 * KG_PER_CRATE, capacityCost: KG_PER_CRATE, scale: 0.65,
+                name: 'Hamsi', unit: 'kasa', price: 240 * KG_PER_CRATE, capacityCost: KG_PER_CRATE, scale: 0.65,
                 bodyColor: '#94a3b8', finColor: '#475569', sonarColor: '#cbd5e1'
             }
         };
@@ -1583,8 +1593,8 @@
                 fuelCapacity = Number.isFinite(d.fuelCapacity) ? Math.max(100, Math.min(400, d.fuelCapacity)) : 100;
                 fuel = Number.isFinite(d.fuel) ? Math.max(0, Math.min(fuelCapacity, d.fuel)) : fuelCapacity;
 
-                boatCost = Number.isFinite(d.boatCost) ? d.boatCost : 1000000;
-                tankCost = Number.isFinite(d.tankCost) ? d.tankCost : 150000;
+                boatCost = upgradeCost(BOAT_UPGRADE_BASE, BOAT_UPGRADE_GROWTH, boatLengthMeters - 8);
+                tankCost = upgradeCost(TANK_UPGRADE_BASE, TANK_UPGRADE_GROWTH, Math.round((fuelCapacity - 100) / 50));
 
                 recalculateCapacity();
                 updateNetLength();
@@ -1632,8 +1642,8 @@
             currentEngine = STARTER_ENGINE;
             fuelCapacity = 100;
             fuel = 100;
-            boatCost = 1000000;
-            tankCost = 150000;
+            boatCost = BOAT_UPGRADE_BASE;
+            tankCost = TANK_UPGRADE_BASE;
             isTowing = false;
             rescueBoat.active = false;
             recalculateCapacity();
@@ -1960,7 +1970,7 @@
                         const value = stats[stat];
                         const level = value - min + 1;
                         let price = upgrade.price;
-                        for (let n = min; n < value; n++) price = Math.round(price * 1.8);
+                        for (let n = min; n < value; n++) price = Math.round(price * NET_UPGRADE_GROWTH);
                         const atMax = value >= max;
                         const atBoatLimit = boatLimit && value >= limits[boatLimit];
 
@@ -2415,7 +2425,7 @@
                 boatLengthMeters += 1;
                 recalculateCapacity();
                 boat.maxSpeed = getEngineMaxSpeed();
-                boatCost = Math.round(boatCost * 2.2);
+                boatCost = Math.round(boatCost * BOAT_UPGRADE_GROWTH);
                 sfx.catch();
                 saveGameProgress();
                 addFloatingText(boat.x, boat.y - 34, `${boatLengthMeters} m tekne! Av kapasitesi ${maxCatchPerHaul.toLocaleString('tr-TR')}`, '#fde047');
@@ -2461,7 +2471,7 @@
                 score -= tankCost;
                 fuelCapacity = Math.min(400, fuelCapacity + 50);
                 fuel = Math.min(fuelCapacity, fuel + 50);
-                tankCost = Math.round(tankCost * 1.7);
+                tankCost = Math.round(tankCost * TANK_UPGRADE_GROWTH);
                 sfx.catch();
                 saveGameProgress();
                 addFloatingText(boat.x, boat.y - 34, `Depo büyüdü: ${fuelCapacity} L!`, '#fde047');
