@@ -160,7 +160,7 @@
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-sky-300">Buz İskelesi</b><br>Mazot iskelesinin kuzeyinde buz al ve avın tazeliğini koru.</div>
             </div>
             <section id="iceShop" class="hidden space-y-3 text-xs text-slate-300" aria-label="Buz satışı">
-                <p>Buz eriyene kadar avın tazeliği korunur. Buz, balıkları yeniden tazelemez.</p>
+            <p>Buz alındığında teknedeki balıkların tazeliği %100'e sıfırlanır. Buz eriyene kadar tazelik korunur; buz bitince zamanla azalır.</p>
                 <p id="iceShopStock" class="text-sky-200"></p>
                 <button id="buyIceBtn" type="button" class="w-full rounded-xl bg-sky-300 px-3 py-2.5 font-extrabold text-slate-950 disabled:bg-slate-700 disabled:text-white"></button>
             </section>
@@ -2407,6 +2407,7 @@
             advanceCargoClock();
             score -= ICE_PRICE;
             iceRemainingMs += ICE_PACK_MS;
+            for (const species of Object.keys(fishCargo)) cargoFreshness[species] = 1;
             saveGameProgress();
             updateHud();
             renderIceShop();
@@ -2943,6 +2944,23 @@
             net.trappedFish = [];
         }
 
+        const freshnessHud = Object.fromEntries(Object.entries({
+            palamut: fishCountVal, lufer: luferCountVal, torik: torikCountVal,
+            sardalya: sardalyaCountVal, hamsi: hamsiCountVal
+        }).map(([species, count]) => {
+            const label = document.createElement('div');
+            label.className = 'text-[10px] text-slate-300';
+            count.after(label);
+            return [species, label];
+        }));
+
+        function renderFreshnessHud() {
+            for (const species of Object.keys(fishCargo)) {
+                freshnessHud[species].textContent = fishCargo[species]
+                    ? `Tazelik %${Math.round(cargoFreshness[species] * 100)}` : '';
+            }
+        }
+
         function updateHud() {
             const now = Date.now();
             const weather = getWeather(now);
@@ -2954,6 +2972,7 @@
             torikCountVal.textContent = formatFishAmount('torik', fishCargo.torik);
             sardalyaCountVal.textContent = formatFishAmount('sardalya', fishCargo.sardalya);
             hamsiCountVal.textContent = formatFishAmount('hamsi', fishCargo.hamsi);
+            renderFreshnessHud();
             activeNetVal.textContent = NET_TYPES[activeNet]?.name ?? 'Yok';
             iceHud.textContent = iceRemainingMs > 0 ? formatIceTime() : 'Yok';
             depthVal.textContent = `${getDepthAtY(boat.y)} kulaç`;
@@ -4084,6 +4103,7 @@
             if (gameState === 'PLAYING') {
                 advanceCargoClock(now);
                 iceHud.textContent = iceRemainingMs > 0 ? formatIceTime() : 'Yok';
+                renderFreshnessHud();
                 renderMarketHud(now);
             }
             if (shopModal.classList.contains('hidden')) return;
