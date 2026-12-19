@@ -166,6 +166,7 @@
                         250.000 TL
                     </button>
                 </div>
+                <ul id="engineCatalog" class="space-y-1 rounded-xl bg-slate-950/50 p-2 text-[11px] text-slate-300" aria-label="Motor kataloğu"></ul>
                 <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-3 flex items-center justify-between gap-2">
                     <div>
                         <div class="text-xs font-bold text-white">Mazot Deposu</div>
@@ -297,6 +298,7 @@
         const shopNetDepthInfo = document.getElementById('shopNetDepthInfo');
         const shopBoatInfo = document.getElementById('shopBoatInfo');
         const shopEngineInfo = document.getElementById('shopEngineInfo');
+        const engineCatalog = document.getElementById('engineCatalog');
         const shopTankInfo = document.getElementById('shopTankInfo');
         const buyNetBoyBtn = document.getElementById('buyNetBoyBtn');
         const buyNetDepthBtn = document.getElementById('buyNetDepthBtn');
@@ -903,6 +905,14 @@
             lufer: { name: 'Lüfer ağı', price: 160000, capacityFactor: 1.3, color: '#fde047', description: 'Av kapasitesi %30 artar.' },
             torik: { name: 'Torik ağı', price: 300000, capacityFactor: 1.5, color: '#fda4af', description: 'Av kapasitesi %50 artar.' }
         };
+        const ENGINE_CATALOG = [
+            { brand: 'Fiat', hp: 80, price: 0 },
+            { brand: 'Solé Diesel', hp: 110, price: 220000 },
+            { brand: 'Yanmar', hp: 140, price: 400000 },
+            { brand: 'Perkins', hp: 170, price: 650000 },
+            { brand: 'Volvo Penta', hp: 200, price: 975000 },
+            { brand: 'Cummins', hp: 240, price: 1450000 }
+        ];
         let ownedNets = ['standard'];
         let activeNet = 'standard';
         let displayedMarketDay = null;
@@ -1321,7 +1331,9 @@
             shopNetBoyInfo.textContent = `${netBoyCount} / ${limits.maxBoy} boy (${netBoyCount * KULAC_PER_BOY} kulaç)`;
             shopNetDepthInfo.textContent = `${netDepthKulac} / ${limits.maxDepth} kulaç`;
             shopBoatInfo.textContent = `${boatLengthMeters}m • Maks ${maxCatchPerHaul.toLocaleString('tr-TR')} çift`;
-            shopEngineInfo.textContent = `${engineHp} HP Fiat • Hız & tüketim`;
+            const currentEngine = ENGINE_CATALOG.find(engine => engine.hp === engineHp) || { brand: 'Fiat', hp: engineHp };
+            const nextEngine = ENGINE_CATALOG.find(engine => engine.hp > engineHp);
+            shopEngineInfo.textContent = `${engineHp} HP ${currentEngine.brand} • Hız & tüketim`;
             shopTankInfo.textContent = `${fuelCapacity} L (maks 400 L)`;
 
             const atGlobalMaxBoy = netBoyCount >= 6;
@@ -1350,11 +1362,20 @@
                 ? 'px-3 py-2 rounded-xl bg-slate-700 text-slate-400 font-extrabold text-[11px] cursor-not-allowed'
                 : 'px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] transition active:scale-95';
 
-            buyEngineBtn.textContent = engineHp >= 240 ? 'MAKS' : `${engineCost.toLocaleString('tr-TR')} TL`;
-            buyEngineBtn.disabled = score < engineCost || engineHp >= 240;
+            buyEngineBtn.textContent = nextEngine ? `${nextEngine.brand} · ${nextEngine.price.toLocaleString('tr-TR')} TL` : 'MAKS';
+            buyEngineBtn.disabled = !nextEngine || score < nextEngine.price;
             buyEngineBtn.className = buyEngineBtn.disabled
                 ? 'px-3 py-2 rounded-xl bg-slate-700 text-slate-400 font-extrabold text-[11px] cursor-not-allowed'
                 : 'px-3 py-2 rounded-xl bg-orange-400 hover:bg-orange-300 text-slate-950 font-extrabold text-[11px] transition active:scale-95';
+
+            engineCatalog.replaceChildren();
+            for (const engine of ENGINE_CATALOG) {
+                const row = document.createElement('li');
+                row.className = 'flex justify-between gap-2';
+                row.textContent = `${engine.brand} · ${engine.hp} HP · ${engine.price ? `${engine.price.toLocaleString('tr-TR')} TL` : 'Başlangıç'}`;
+                if (engine.hp <= engineHp) row.classList.add('text-emerald-300');
+                engineCatalog.append(row);
+            }
 
             buyTankBtn.textContent = fuelCapacity >= 400 ? 'MAKS' : `${tankCost.toLocaleString('tr-TR')} TL`;
             buyTankBtn.disabled = score < tankCost || fuelCapacity >= 400;
@@ -1516,14 +1537,15 @@
         });
 
         buyEngineBtn.addEventListener('click', () => {
-            if (score >= engineCost && engineHp < 240) {
-                score -= engineCost;
-                engineHp = Math.min(240, engineHp + 40);
+            const currentEngine = ENGINE_CATALOG.find(engine => engine.hp === engineHp) || { brand: 'Fiat', hp: engineHp };
+            const nextEngine = ENGINE_CATALOG.find(engine => engine.hp > engineHp);
+            if (nextEngine && score >= nextEngine.price) {
+                score -= nextEngine.price;
+                engineHp = nextEngine.hp;
                 boat.maxSpeed = getEngineMaxSpeed();
-                engineCost = Math.round(engineCost * 1.9);
                 sfx.catch();
                 saveGameProgress();
-                addFloatingText(boat.x, boat.y - 34, `Yeni makine: ${engineHp} HP Fiat!`, '#fdba74');
+                addFloatingText(boat.x, boat.y - 34, `Yeni makine: ${engineHp} HP ${nextEngine.brand}!`, '#fdba74');
                 updateHud(); updateShopUI();
             }
         });
