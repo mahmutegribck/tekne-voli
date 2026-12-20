@@ -223,6 +223,7 @@
             </section>
             <section id="fishMarket" class="hidden space-y-3 text-xs text-slate-300" aria-label="Balık satışı">
                 <p id="marketDate" class="font-semibold text-emerald-300"></p>
+                <p id="marketFreshnessImpact" class="text-amber-200 empty:hidden"></p>
                 <table class="w-full text-left">
                     <thead>
                         <tr class="border-b border-slate-700 text-slate-300">
@@ -240,7 +241,7 @@
             </section>
             <section id="marketBoard" class="hidden space-y-4 text-xs text-slate-300" aria-label="Balık teklifleri">
                 <p id="marketCycle" class="rounded-xl bg-slate-800/80 px-3 py-2 leading-relaxed text-slate-200"></p>
-                <p class="leading-relaxed text-slate-400">Alıcıları karşılaştır, fiyatı 5 dakika sabitle veya bir alıcıya git. Satışta sabit ve güncel fiyatın yüksek olanı kullanılır. Hızlı gidiş ücretlidir ve mazot harcar.</p>
+                <p class="leading-relaxed text-slate-400">Temel birim fiyatı 5 dakika sabitleyebilirsin. Satış tutarı balık miktarına ve tazeliğine göre hesaplanır. Hızlı gidiş ücretlidir ve mazot harcar.</p>
                 <div id="marketOffers" class="space-y-3"></div>
                 <button id="returnToMarketBtn" type="button" class="hidden w-full rounded-xl bg-emerald-300 px-3 py-2.5 font-bold text-slate-950"></button>
             </section>
@@ -2246,20 +2247,27 @@
                 };
             });
             const total = rows.reduce((sum, row) => sum + row.quantity * row.price, 0);
-            return { rows, total };
+            const freshTotal = rows.reduce((sum, row) => sum + row.quantity * row.basePrice, 0);
+            return { rows, total, freshTotal };
+        }
+
+        function freshnessImpactText(quote) {
+            if (!quote.freshTotal) return '';
+            const loss = Math.max(0, quote.freshTotal - quote.total);
+            if (!loss) return 'Tazelik kaynaklı düşüş yok';
+            const percent = (loss / quote.freshTotal * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+            return `Tazelik nedeniyle %${percent} düşüş · −${loss.toLocaleString('tr-TR')} TL`;
         }
 
         function getMarketOffer(port, now) {
             const live = getMarketPrices(port, now);
             const liveQuote = getMarketQuote(live.prices);
             const issuedAt = marketQuoteTimes[port.id] || 0;
-            const locked = issuedAt && issuedAt <= now ? getMarketPrices(port, issuedAt) : null;
-            const expiresAt = locked ? issuedAt + MARKET_QUOTE_MS : 0;
-            const lockedQuote = expiresAt > now ? getMarketQuote(locked.prices) : null;
-            const usesLock = lockedQuote && lockedQuote.total > liveQuote.total;
+            const expiresAt = issuedAt && issuedAt <= now ? issuedAt + MARKET_QUOTE_MS : 0;
+            const lockedQuote = expiresAt > now ? getMarketQuote(getMarketPrices(port, issuedAt).prices) : null;
             return {
                 port,
-                quote: usesLock ? lockedQuote : liveQuote,
+                quote: lockedQuote || liveQuote,
                 liveQuote,
                 lockedQuote,
                 expiresAt,
@@ -2299,6 +2307,7 @@
                 </div>
                 <p class="text-amber-200 empty:hidden" data-promotion></p>
                 <p class="text-emerald-200 empty:hidden" data-lock role="status"></p>
+                <p class="text-amber-200 empty:hidden" data-freshness></p>
                 <details class="rounded-lg bg-slate-900/50 px-3 py-2">
                     <summary class="cursor-pointer font-semibold text-slate-200">Birim fiyatlar</summary>
                     <p class="mt-2 text-slate-400" data-price-type></p>
@@ -2318,6 +2327,7 @@
             quoteBtn.addEventListener('click', () => {
                 const now = Date.now();
                 if (getMarketOffer(port, now).lockedQuote) return;
+                advanceCargoClock(now);
                 marketQuoteTimes[port.id] = now;
                 saveGameProgress();
                 renderMarketBoard(now);
@@ -2338,6 +2348,7 @@
                 prices: card.querySelector('[data-prices]'),
                 priceType: card.querySelector('[data-price-type]'),
                 promotion: card.querySelector('[data-promotion]'),
+                freshness: card.querySelector('[data-freshness]'),
                 trip: card.querySelector('[data-trip]'),
                 lock: card.querySelector('[data-lock]')
             };
@@ -2354,6 +2365,7 @@
                 card.card.classList.toggle('border-emerald-400', best);
                 card.card.classList.toggle('border-slate-700', !best);
                 card.total.textContent = quote.total ? `${quote.total.toLocaleString('tr-TR')} TL` : 'Ambar boş';
+                card.freshness.textContent = freshnessImpactText(quote);
                 card.best.textContent = best ? 'En yüksek teklif' : '';
                 card.priceType.textContent = `${quote === liveQuote ? 'Güncel' : 'Sabit'} birim fiyatlar`;
                 const rates = quote.rows.map(({ name, unit, basePrice }) =>
@@ -2416,6 +2428,7 @@
             const { quote, liveQuote, lockedQuote, expiresAt, promotionEnd } = getMarketOffer(marketShopPort, now);
             const { rows, total } = quote;
             displayedMarketQuote = { rows, total, shownAt: now };
+            document.getElementById('marketFreshnessImpact').textContent = freshnessImpactText(quote);
             if (lockedQuote) {
                 marketDate.textContent = `${quote === liveQuote ? 'Güncel fiyat' : 'Sabit teklif'} · Teklif ${formatMarketTime(expiresAt - now)} daha geçerli`;
             } else {
@@ -2470,8 +2483,8 @@
                 marketStatus.textContent = 'Satış tutarı güncellendi. Yeni tutarı kontrol edip tekrar onayla.';
                 return;
             }
-            // İki ekran güncellemesi arasında yalnızca tazelik değiştiyse görünen tutarı uygula.
-            const { total } = preview;
+            // Satış anındaki tazeliği ve gösterilen temel fiyatları uygula.
+            const { total } = quote;
             if (total === 0) return;
 
             score += total;
@@ -2479,7 +2492,7 @@
             saveGameProgress();
             updateHud();
             renderFishMarket(now);
-            marketStatus.textContent = `Balıklar satıldı. Bakiyeye ${total.toLocaleString('tr-TR')} TL eklendi.`;
+            marketStatus.textContent = `Balıklar satıldı. Bakiyeye ${total.toLocaleString('tr-TR')} TL eklendi. ${freshnessImpactText(quote)}.`;
             sfx.catch();
         });
 
