@@ -1240,8 +1240,8 @@
         }
 
         function getNetRetention({ boy, depth, quality }) {
-            return Math.min(0.98, BASE_NET_RETENTION + (boy - NET_UPGRADES.boy.min) * 0.04
-                + (depth - NET_UPGRADES.depth.min) * 0.012 + (quality - NET_UPGRADES.quality.min) * 0.02);
+            return Math.min(1, BASE_NET_RETENTION + (boy - NET_UPGRADES.boy.min) * 0.04
+                + (depth - NET_UPGRADES.depth.min) * 0.012 + (quality - NET_UPGRADES.quality.min) * 0.03);
         }
 
         function getGapEscapeRatio(gapKulac, retention) {
