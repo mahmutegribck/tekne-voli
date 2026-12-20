@@ -180,6 +180,8 @@
                 </div>
             </div>
             <div id="portGuide" class="space-y-2 text-left text-xs text-slate-300">
+                <p>1 deniz mili: <b>100 TL</b> · Kuş uçuşu mesafe 0,1 mile yuvarlanır. Mazot harcanmaz; iptalde ücret iade edilmez.</p>
+                <div id="fastPortList" class="space-y-2"></div>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-pink-300">Kooperatif</b><br>Balık siparişlerini primli fiyatla teslim et.</div>
                 <p>Limanlar Tuzla koyunun iki kıyısına yayılır. Sonardaki renkli işaretleri takip et ve hizmet almak için su üzerindeki yanaşma alanına gir.</p>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-cyan-300">Ağcı İskelesi</b><br>Ağ satın al, değiştir ve her ağın boyunu, derinliğini, kalitesini yükselt.</div>
@@ -502,6 +504,9 @@
 
         // --- Oyun Ayarları ---
         const VECTOR_SCALE = 5;
+        // Oyun haritası için mesafe ölçeği; ücret gösterilen mesafe üzerinden hesaplanır.
+        const FAST_TRAVEL_UNITS_PER_MILE = 1000;
+        const FAST_TRAVEL_PRICE_PER_MILE = 100;
         const vecDataInit = window.MARMARA_VECTOR_DATA || null;
         const worldWidth = (vecDataInit ? vecDataInit.worldW : 12000) * VECTOR_SCALE;
         const worldHeight = (vecDataInit ? vecDataInit.worldH : 10215) * VECTOR_SCALE;
@@ -949,7 +954,20 @@
                     if (py > maxY) maxY = py;
                 }
                 traceSmoothClosedPath(vectorLandPath, ptsVisual);
-                vectorLandEntries.push({ pts: ptsCollision, minX, maxX, minY, maxY });
+                // Yatay şeritler, her kara kontrolünde tüm kıyı noktalarını taramayı önler.
+                const bandSize = 500;
+                const bands = new Map();
+                for (let i = 0, j = ptsCollision.length - 1; i < ptsCollision.length; j = i++) {
+                    const a = ptsCollision[i], b = ptsCollision[j];
+                    if (a[1] === b[1]) continue;
+                    const firstBand = Math.floor(Math.min(a[1], b[1]) / bandSize);
+                    const lastBand = Math.floor(Math.max(a[1], b[1]) / bandSize);
+                    for (let band = firstBand; band <= lastBand; band++) {
+                        if (!bands.has(band)) bands.set(band, []);
+                        bands.get(band).push([a, b]);
+                    }
+                }
+                vectorLandEntries.push({ pts: ptsCollision, minX, maxX, minY, maxY, bandSize, bands });
             }
             for (const rawPts of marmaraVectorData.greenPolys) {
                 if (rawPts.length < 3) continue;
@@ -1150,11 +1168,11 @@
             for (let k = 0; k < vectorLandEntries.length; k++) {
                 const entry = vectorLandEntries[k];
                 if (x < entry.minX || x > entry.maxX || y < entry.minY || y > entry.maxY) continue;
-                const poly = entry.pts;
                 let inside = false;
-                for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-                    const xi = poly[i][0], yi = poly[i][1];
-                    const xj = poly[j][0], yj = poly[j][1];
+                const edges = entry.bands.get(Math.floor(y / entry.bandSize)) || [];
+                for (const [a, b] of edges) {
+                    const xi = a[0], yi = a[1];
+                    const xj = b[0], yj = b[1];
                     const intersect = ((yi > y) !== (yj > y)) &&
                         (x < ((xj - xi) * (y - yi)) / (yj - yi) + xi);
                     if (intersect) inside = !inside;
@@ -1390,15 +1408,20 @@
         let autopilotTarget = null;
         let voyageRoute = [];
         let voyageSpeed = 1;
+        let fastVoyage = null;
+        let voyagePlanningId = 0;
         const voyagePanel = document.getElementById('voyagePanel');
         const voyageInfo = document.getElementById('voyageInfo');
         const voyageSpeedBtn = document.getElementById('voyageSpeed');
         function cancelVoyage(message = '') {
+            voyagePlanningId++;
             autopilotTarget = null;
             voyageRoute = [];
+            fastVoyage = null;
             voyageSpeed = 1;
             voyagePanel.classList.add('hidden');
             voyageSpeedBtn.textContent = 'Hız: 1×';
+            voyageSpeedBtn.classList.remove('hidden');
             if (message) addFloatingText(boat.x, boat.y - 35, message, '#fcd34d');
         }
         document.getElementById('voyageCancel').addEventListener('click', () => cancelVoyage());
@@ -1417,12 +1440,13 @@
             }
             return true;
         }
-        function planVoyage(destination) {
-            if (!canUseGameplayControls() || phase !== 'IDLE' || fuel <= 0) return;
+        async function planVoyage(destination, fast = false) {
+            if (!canUseGameplayControls() || phase !== 'IDLE' || (!fast && fuel <= 0)) return false;
+            const planningId = ++voyagePlanningId;
             const ports = [...SERVICE_PORTS, { x: DOCK.approachX, y: DOCK.approachY }];
-            const nearbyPort = ports.find(port => Math.hypot(port.x - destination.x, port.y - destination.y) <= Math.max(PORT_RADIUS, 14 / camera.zoom));
+            const nearbyPort = fast ? null : ports.find(port => Math.hypot(port.x - destination.x, port.y - destination.y) <= Math.max(PORT_RADIUS, 14 / camera.zoom));
             if (nearbyPort) destination = { x: nearbyPort.x, y: nearbyPort.y };
-            if (isInsideLand(destination.x, destination.y)) { cancelVoyage('Denizde bir nokta seç'); return; }
+            if (isInsideLand(destination.x, destination.y)) { cancelVoyage('Denizde bir nokta seç'); return false; }
             const start = { x: boat.x, y: boat.y };
             let path = [destination];
             if (!waterLine(start, destination)) {
@@ -1441,14 +1465,20 @@
                     return best;
                 };
                 const first = nearest(start), last = nearest(destination);
-                if (!first || !last) { cancelVoyage('Güvenli rota bulunamadı'); return; }
+                if (!first || !last) { cancelVoyage('Güvenli rota bulunamadı'); return false; }
                 const key = (x, y) => y * cols + x, goal = key(last.x, last.y);
                 const queue = [], costs = new Map(), parents = new Map(), blocked = new Map();
                 function push(n) { queue.push(n); let i = queue.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (queue[p].f <= n.f) break; queue[i] = queue[p]; i = p; } queue[i] = n; }
                 function pop() { const top = queue[0], end = queue.pop(); if (queue.length) { let i = 0; while (i * 2 + 1 < queue.length) { let c = i * 2 + 1; if (c + 1 < queue.length && queue[c + 1].f < queue[c].f) c++; if (queue[c].f >= end.f) break; queue[i] = queue[c]; i = c; } queue[i] = end; } return top; }
                 const firstKey = key(first.x, first.y); costs.set(firstKey, 0); push({ ...first, f: 0, g: 0 });
-                let found = false, examined = 0;
+                let found = false, examined = 0, sliceStart = performance.now();
                 while (queue.length && examined++ < 60000) {
+                    if (examined % 32 === 0 && performance.now() - sliceStart >= 8) {
+                        await new Promise(resolve => setTimeout(resolve, 0));
+                        if (planningId !== voyagePlanningId || !canUseGameplayControls() || phase !== 'IDLE'
+                            || boat.x !== start.x || boat.y !== start.y) return false;
+                        sliceStart = performance.now();
+                    }
                     const current = pop(), k = key(current.x, current.y);
                     if (current.g !== costs.get(k)) continue;
                     if (k === goal) { found = true; break; }
@@ -1457,15 +1487,15 @@
                         const x = current.x + dx, y = current.y + dy;
                         if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
                         const nk = key(x, y), q = point(x, y);
-                        if (!blocked.has(nk)) blocked.set(nk, isInsideLand(q.x, q.y));
-                        if (blocked.get(nk) || !waterLine(point(current.x, current.y), q)) continue;
                         const g = current.g + Math.hypot(dx, dy);
                         if (g >= (costs.get(nk) ?? Infinity)) continue;
+                        if (!blocked.has(nk)) blocked.set(nk, isInsideLand(q.x, q.y));
+                        if (blocked.get(nk) || !waterLine(point(current.x, current.y), q)) continue;
                         costs.set(nk, g); parents.set(nk, k);
                         push({ x, y, g, f: g + Math.hypot(x - last.x, y - last.y) });
                     }
                 }
-                if (!found) { cancelVoyage('Güvenli rota bulunamadı'); return; }
+                if (!found) { cancelVoyage('Güvenli rota bulunamadı'); return false; }
                 path = [destination]; let k = goal;
                 while (k !== firstKey) { path.push(point(k % cols, Math.floor(k / cols))); k = parents.get(k); }
                 path.push(point(first.x, first.y)); path.reverse();
@@ -1476,11 +1506,13 @@
             voyageRoute = path; autopilotTarget = path[0]; voyageSpeed = 1;
             voyageSpeedBtn.textContent = 'Hız: 1×'; voyagePanel.classList.remove('hidden'); cameraFollow = true;
             updateVoyageInfo();
+            return true;
         }
         function updateVoyageInfo() {
             if (!autopilotTarget) return;
             let distance = 0, previous = boat;
             for (const point of voyageRoute) { distance += Math.hypot(point.x - previous.x, point.y - previous.y); previous = point; }
+            if (fastVoyage) { voyageInfo.textContent = `Hızlı gidiş: ${fastVoyage.name} • Kalan rota: ${(distance / FAST_TRAVEL_UNITS_PER_MILE).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} mil`; return; }
             const seconds = distance / Math.max(1, boat.maxSpeed), liters = seconds * getFuelBurnPerSecond(1);
             voyageInfo.textContent = `Tahmini süre: ${Math.ceil(seconds / voyageSpeed)} sn • Mazot: ${liters.toFixed(1)} L${liters > fuel ? ' • Yakıt yetersiz!' : ''}`;
         }
@@ -2566,14 +2598,58 @@
             }
         }
 
+        function renderFastPorts() {
+            const list = document.getElementById('fastPortList');
+            list.replaceChildren();
+            const ports = [...SERVICE_PORTS, { name: 'Tuzla Limanı (Mazot)', x: DOCK.approachX, y: DOCK.approachY }];
+            for (const port of ports) {
+                const distance = Math.hypot(boat.x - port.x, boat.y - port.y);
+                const miles = Math.ceil(distance / FAST_TRAVEL_UNITS_PER_MILE * 10) / 10;
+                const fee = Math.round(miles * FAST_TRAVEL_PRICE_PER_MILE);
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 rounded-xl bg-slate-800 p-3';
+                const label = document.createElement('span');
+                label.textContent = `${port.name} · ${miles.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mil · ${fee.toLocaleString('tr-TR')} TL`;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'shrink-0 rounded-lg bg-sky-300 px-3 py-2 font-bold text-slate-950 disabled:bg-slate-700 disabled:text-slate-400';
+                const arrivalRadius = port.type ? PORT_RADIUS : DOCK.refuelRadius;
+                button.textContent = distance <= arrivalRadius ? 'Buradasın' : score < fee ? 'Bakiye yetersiz' : 'Hızlı git';
+                button.disabled = distance <= arrivalRadius || score < fee || phase !== 'IDLE';
+                button.addEventListener('click', async () => {
+                    if (score < fee || phase !== 'IDLE') return;
+                    closePortShop();
+                    addFloatingText(boat.x, boat.y - 35, 'Rota hesaplanıyor...', '#7dd3fc');
+                    if (!await planVoyage(port, true)) return;
+                    let length = 0, previous = boat;
+                    for (const point of voyageRoute) { length += Math.hypot(point.x - previous.x, point.y - previous.y); previous = point; }
+                    fastVoyage = { name: port.name, speed: Math.max(boat.maxSpeed * 3, length / 12) };
+                    score -= fee;
+                    voyageSpeedBtn.classList.add('hidden');
+                    const points = [boat, ...voyageRoute];
+                    const xs = points.map(point => point.x), ys = points.map(point => point.y);
+                    const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
+                    setZoom(Math.min(viewW * 0.7 / Math.max(500, right - left), viewH * 0.6 / Math.max(500, bottom - top), 0.5));
+                    cameraFollow = false;
+                    camera.x = (left + right) / 2 - viewW / camera.zoom / 2;
+                    camera.y = (top + bottom) / 2 - viewH / camera.zoom / 2;
+                    clampCamera();
+                    updateHud(); saveGameProgress(); updateVoyageInfo();
+                });
+                row.append(label, button);
+                list.append(row);
+            }
+        }
+
         function openPortShop(port = null, section = port?.type) {
             ensureAudio();
             resetJoystick();
-            autopilotTarget = null;
+            cancelVoyage();
             boat.speed = 0;
             marketShopPort = section === 'market' ? port : null;
             shopTitle.textContent = section === 'offers' ? 'Balık teklifleri' : port?.name || 'Limanlar';
             portGuide.classList.toggle('hidden', Boolean(section));
+            if (!section) renderFastPorts();
             netShop.classList.toggle('hidden', section !== 'nets');
             yardShop.classList.toggle('hidden', section !== 'yard');
             fishMarket.classList.toggle('hidden', section !== 'market');
@@ -3408,6 +3484,21 @@
             } else if (phase === 'PULLING') {
                 boat.speed = 0;
                 autopilotTarget = null;
+            } else if (fastVoyage && autopilotTarget) {
+                if (joystick.active) { cancelVoyage(); boat.speed = 0; }
+                else {
+                    let remaining = fastVoyage.speed * dt;
+                    while (remaining > 0 && autopilotTarget) {
+                        const dx = autopilotTarget.x - boat.x, dy = autopilotTarget.y - boat.y;
+                        const distance = Math.hypot(dx, dy), step = Math.min(remaining, distance);
+                        if (distance > 0) { boat.angle = Math.atan2(dy, dx); boat.x += dx / distance * step; boat.y += dy / distance * step; }
+                        remaining -= step;
+                        if (distance <= step) {
+                            voyageRoute.shift(); autopilotTarget = voyageRoute[0] || null;
+                            if (!autopilotTarget) { boat.speed = 0; cancelVoyage('Varış noktasına ulaşıldı'); saveGameProgress(); }
+                        }
+                    }
+                }
             } else {
                 let inputX = joystick.dx;
                 let inputY = joystick.dy;
@@ -4113,6 +4204,17 @@
             }
             ctx.restore();
 
+            if (autopilotTarget && voyageRoute.length) {
+                ctx.save(); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3 / camera.zoom;
+                ctx.setLineDash([10 / camera.zoom, 7 / camera.zoom]); ctx.beginPath(); ctx.moveTo(boat.x, boat.y);
+                for (const point of voyageRoute) ctx.lineTo(point.x, point.y);
+                ctx.stroke(); ctx.setLineDash([]);
+                if (fastVoyage) {
+                    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(boat.x, boat.y, 5 / camera.zoom, 0, Math.PI * 2); ctx.fill();
+                }
+                const destination = voyageRoute[voyageRoute.length - 1];
+                ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(destination.x, destination.y, 6 / camera.zoom, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+            }
             for (const port of SERVICE_PORTS) drawServicePort(port);
 
             if (net.points.length > 0) {
@@ -4209,7 +4311,7 @@
             const dt = Math.min(0.05, (ts - lastTime) / 1000);
             lastTime = ts;
             const nearPort = isNearDock() || SERVICE_PORTS.some(port => Math.hypot(boat.x - port.x, boat.y - port.y) < PORT_RADIUS * 2);
-            const steps = autopilotTarget && phase === 'IDLE' && !isTowing && !nearPort && canUseGameplayControls() ? voyageSpeed : 1;
+            const steps = !fastVoyage && autopilotTarget && phase === 'IDLE' && !isTowing && !nearPort && canUseGameplayControls() ? voyageSpeed : 1;
             for (let i = 0; i < steps; i++) update(dt);
             if (!autopilotTarget && !voyagePanel.classList.contains('hidden')) cancelVoyage();
             updateVoyageInfo();
