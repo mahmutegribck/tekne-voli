@@ -499,17 +499,17 @@
         const worldHeight = (vecDataInit ? vecDataInit.worldH : 10215) * VECTOR_SCALE;
         const shoreHeight = 210;
         const FUEL_PRICE_PER_LITER = 80;
-        // Tuzla Adası kuzeybatı koyu - Liman ve Mazot İskelesi (Paşalimanı harita ölçeği)
+        // Tuzla Adası kuzeybatı koyu - Liman ve Mazot İskelesi
         const DOCK = {
-            x: 9584 * VECTOR_SCALE,
-            y: 9478 * VECTOR_SCALE,
-            approachX: 9460 * VECTOR_SCALE,
-            approachY: 9460 * VECTOR_SCALE,
+            x: 9612 * VECTOR_SCALE,
+            y: 9526 * VECTOR_SCALE,
+            approachX: 9594 * VECTOR_SCALE,
+            approachY: 9495 * VECTOR_SCALE,
             width: 170, height: 52, refuelRadius: 145
         };
         const PORT_RADIUS = 110;
 
-        // Kıyı bağlantısı ve yanaşma noktası Paşalimanı vektör haritasının koordinatlarıdır.
+        // Kıyı bağlantısı ve yanaşma noktası Marmara vektör haritasının koordinatlarıdır.
         function coastalPort([shoreX, shoreY], [x, y], details) {
             return {
                 ...details,
@@ -519,23 +519,23 @@
         }
 
         const MARKET_PORTS = [
-            coastalPort([4578, 5889], [4458, 5859], {
+            coastalPort([4556, 5925], [4537, 5956], {
                 id: 'west', type: 'market', name: 'Batı Kooperatifi', sign: 'BATI ALIM', color: '#fcd34d', specialty: 'lufer'
             }),
-            coastalPort([9296, 10267], [9176, 10227], {
+            coastalPort([9274, 10246], [9247, 10222], {
                 id: 'hall', type: 'market', name: 'Balık Hali', sign: 'BALIK HALİ', color: '#6ee7b7', specialty: 'palamut'
             }),
-            coastalPort([9998, 8862], [9958, 8742], {
+            coastalPort([10015, 8904], [10004, 8870], {
                 id: 'east', type: 'market', name: 'Doğu Toptancısı', sign: 'DOĞU ALIM', color: '#f9a8d4', specialty: 'torik'
             })
         ];
-        const ICE_PORT = coastalPort([9916, 9073], [9796, 9073], {
+        const ICE_PORT = coastalPort([9907, 9070], [9873, 9058], {
             type: 'ice', name: 'Buz İskelesi', sign: 'BUZ', color: '#7dd3fc'
         });
-        const COOP_PORT = coastalPort([2154, 8230], [2034, 8230], {
+        const COOP_PORT = coastalPort([2192, 8238], [2156, 8230], {
             type: 'coop', name: 'Kooperatif', sign: 'KOOPERATİF', color: '#f9a8d4'
         });
-        const NET_PORT = coastalPort([6287, 9483], [6287, 9603], {
+        const NET_PORT = coastalPort([6299, 9514], [6312, 9548], {
             type: 'nets', name: 'Ağcı İskelesi', sign: 'AĞCI', color: '#67e8f9'
         });
         const SERVICE_PORTS = [
@@ -543,7 +543,7 @@
             ICE_PORT,
             COOP_PORT,
             NET_PORT,
-            coastalPort([4671, 9623], [4671, 9743], {
+            coastalPort([4660, 9660], [4649, 9694], {
                 type: 'yard', name: 'Tersane', sign: 'TERSANE', color: '#c4b5fd'
             })
         ];
