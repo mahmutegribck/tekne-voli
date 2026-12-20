@@ -180,7 +180,7 @@
                 </div>
             </div>
             <div id="portGuide" class="space-y-2 text-left text-xs text-slate-300">
-                <p>1 deniz mili: <b>100 TL</b> · Kuş uçuşu mesafe 0,1 mile yuvarlanır. Mazot harcanmaz; iptalde ücret iade edilmez.</p>
+                <p>1 deniz mili: <b>100 TL</b> · Kuş uçuşu mesafe 0,1 mile yuvarlanır. Mazot rota boyunca harcanır; iptalde ücret iade edilmez.</p>
                 <div id="fastPortList" class="space-y-2"></div>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-pink-300">Kooperatif</b><br>Balık siparişlerini primli fiyatla teslim et.</div>
                 <p>Limanlar Tuzla koyunun iki kıyısına yayılır. Sonardaki renkli işaretleri takip et ve hizmet almak için su üzerindeki yanaşma alanına gir.</p>
@@ -1441,7 +1441,7 @@
             return true;
         }
         async function planVoyage(destination, fast = false) {
-            if (!canUseGameplayControls() || phase !== 'IDLE' || (!fast && fuel <= 0)) return false;
+            if (!canUseGameplayControls() || phase !== 'IDLE' || fuel <= 0) return false;
             const planningId = ++voyagePlanningId;
             const ports = [...SERVICE_PORTS, { x: DOCK.approachX, y: DOCK.approachY }];
             const nearbyPort = fast ? null : ports.find(port => Math.hypot(port.x - destination.x, port.y - destination.y) <= Math.max(PORT_RADIUS, 14 / camera.zoom));
@@ -1512,28 +1512,29 @@
             if (!autopilotTarget) return;
             let distance = 0, previous = boat;
             for (const point of voyageRoute) { distance += Math.hypot(point.x - previous.x, point.y - previous.y); previous = point; }
-            if (fastVoyage) { voyageInfo.textContent = `Hızlı gidiş: ${fastVoyage.name} • Kalan rota: ${(distance / FAST_TRAVEL_UNITS_PER_MILE).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} mil`; return; }
+            if (fastVoyage) { const liters = distance / boat.maxSpeed * getFuelBurnPerSecond(1); voyageInfo.textContent = `Hızlı gidiş: ${fastVoyage.name} • Kalan rota: ${(distance / FAST_TRAVEL_UNITS_PER_MILE).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} mil • Mazot: ${liters.toFixed(1)} L${liters > fuel ? ' • Yakıt yetersiz!' : ''}`; return; }
             const seconds = distance / Math.max(1, boat.maxSpeed), liters = seconds * getFuelBurnPerSecond(1);
             voyageInfo.textContent = `Tahmini süre: ${Math.ceil(seconds / voyageSpeed)} sn • Mazot: ${liters.toFixed(1)} L${liters > fuel ? ' • Yakıt yetersiz!' : ''}`;
         }
         let cameraFollow = true;
-        const MIN_ZOOM = 0.012;
         const MAX_ZOOM = 1.8;
+        const ZERO_PERCENT_ZOOM = MAX_ZOOM * 0.03;
         const ZOOM_FACTOR = 1.25;
         const mapPointers = new Map();
         let pinchDistance = 0;
         const ENABLE_TEST_TELEPORT = true;
 
         function setZoom(nextZoom, screenX = viewW / 2, screenY = viewH / 2) {
-            const minZoom = Math.min(MIN_ZOOM, viewW / worldWidth, viewH / worldHeight);
+            const minZoom = ZERO_PERCENT_ZOOM;
             const worldX = camera.x + screenX / camera.zoom;
             const worldY = camera.y + screenY / camera.zoom;
             camera.zoom = Math.max(minZoom, Math.min(MAX_ZOOM, nextZoom));
             camera.x = worldX - screenX / camera.zoom;
             camera.y = worldY - screenY / camera.zoom;
             clampCamera();
-            const zoomPercent = camera.zoom / MAX_ZOOM * 100;
-            zoomValue.textContent = zoomPercent.toLocaleString('tr-TR', { maximumFractionDigits: zoomPercent < 1 ? 1 : 0 }) + '%';
+            const zoomPercent = Math.max(0, (camera.zoom - ZERO_PERCENT_ZOOM) / (MAX_ZOOM - ZERO_PERCENT_ZOOM) * 100);
+            const displayedPercent = zoomPercent > 0 && zoomPercent < 1 ? Math.ceil(zoomPercent * 10) / 10 : zoomPercent;
+            zoomValue.textContent = displayedPercent.toLocaleString('tr-TR', { maximumFractionDigits: zoomPercent > 0 && zoomPercent < 1 ? 1 : 0 }) + '%';
             zoomInBtn.disabled = camera.zoom >= MAX_ZOOM;
             zoomOutBtn.disabled = camera.zoom <= minZoom;
         }
@@ -2615,16 +2616,16 @@
                 button.type = 'button';
                 button.className = 'shrink-0 rounded-lg bg-sky-300 px-3 py-2 font-bold text-slate-950 disabled:bg-slate-700 disabled:text-slate-400';
                 const arrivalRadius = port.type ? PORT_RADIUS : DOCK.refuelRadius;
-                button.textContent = distance <= arrivalRadius ? 'Buradasın' : score < fee ? 'Bakiye yetersiz' : 'Hızlı git';
-                button.disabled = distance <= arrivalRadius || score < fee || phase !== 'IDLE';
+                button.textContent = distance <= arrivalRadius ? 'Buradasın' : fuel <= 0 ? 'Mazot yok' : score < fee ? 'Bakiye yetersiz' : 'Hızlı git';
+                button.disabled = distance <= arrivalRadius || fuel <= 0 || score < fee || phase !== 'IDLE';
                 button.addEventListener('click', async () => {
-                    if (score < fee || phase !== 'IDLE') return;
+                    if (score < fee || fuel <= 0 || phase !== 'IDLE') return;
                     closePortShop();
                     addFloatingText(boat.x, boat.y - 35, 'Rota hesaplanıyor...', '#7dd3fc');
                     if (!await planVoyage(port, true)) return;
                     let length = 0, previous = boat;
                     for (const point of voyageRoute) { length += Math.hypot(point.x - previous.x, point.y - previous.y); previous = point; }
-                    fastVoyage = { name: port.name, speed: Math.max(boat.maxSpeed * 3, length / 12) };
+                    fastVoyage = { name: port.name, speed: Math.max(boat.maxSpeed * 4, length / 9) };
                     score -= fee;
                     voyageSpeedBtn.classList.add('hidden');
                     const points = [boat, ...voyageRoute];
@@ -3488,12 +3489,14 @@
             } else if (fastVoyage && autopilotTarget) {
                 if (joystick.active) { cancelVoyage(); boat.speed = 0; }
                 else {
-                    let remaining = fastVoyage.speed * dt;
+                    const fuelPerUnit = getFuelBurnPerSecond(1) / boat.maxSpeed;
+                    let remaining = Math.min(fastVoyage.speed * dt, fuel / fuelPerUnit);
                     while (remaining > 0 && autopilotTarget) {
                         const dx = autopilotTarget.x - boat.x, dy = autopilotTarget.y - boat.y;
                         const distance = Math.hypot(dx, dy), step = Math.min(remaining, distance);
                         if (distance > 0) { boat.angle = Math.atan2(dy, dx); boat.x += dx / distance * step; boat.y += dy / distance * step; }
                         remaining -= step;
+                        fuel = Math.max(0, fuel - step * fuelPerUnit);
                         if (distance <= step) {
                             voyageRoute.shift(); autopilotTarget = voyageRoute[0] || null;
                             if (!autopilotTarget) {
@@ -3505,6 +3508,13 @@
                                 saveGameProgress();
                             }
                         }
+                    }
+                    if (fuel <= 1e-9 && autopilotTarget) {
+                        fuel = 0;
+                        boat.speed = 0;
+                        cancelVoyage('Mazot bitti! Yardımcı çağır');
+                        saveGameProgress();
+                        updateUIState();
                     }
                 }
             } else {
