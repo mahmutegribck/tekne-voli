@@ -194,7 +194,6 @@
             <div class="flex items-center justify-between mb-4">
                 <h2 id="shopTitle" class="text-lg font-extrabold text-amber-300">Limanlar</h2>
                 <div class="flex items-center gap-2">
-                    <button id="resetSaveBtn" type="button" class="px-2.5 py-1 rounded-lg bg-rose-950/90 border border-rose-700/60 text-rose-200 hover:bg-rose-900 text-xs font-bold">Sıfırla</button>
                     <button id="closeShopBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white text-xs font-bold">Kapat</button>
                 </div>
             </div>
@@ -458,7 +457,6 @@
         const marketAlertText = document.getElementById('marketAlertText');
         const marketRoute = document.getElementById('marketRoute');
         const closeShopBtn = document.getElementById('closeShopBtn');
-        const resetSaveBtn = document.getElementById('resetSaveBtn');
         const shopBoatInfo = document.getElementById('shopBoatInfo');
         const currentBoatCanvas = document.getElementById('currentBoatCanvas');
         const currentBoatName = document.getElementById('currentBoatName');
@@ -1853,57 +1851,6 @@
             }
         }
 
-        function resetSaveProgress() {
-            try {
-                localStorage.removeItem(SAVE_KEY);
-            } catch (e) {}
-            score = STARTING_BALANCE;
-            totalPairs = 0;
-            totalLufer = 0;
-            totalTorikPairs = 0;
-            totalSardalyaCrates = 0;
-            totalHamsiCrates = 0;
-            for (const species of Object.keys(fishCargo)) {
-                fishCargo[species] = 0;
-                cargoFreshness[species] = 1;
-            }
-            iceRemainingMs = 0;
-            coopDeliveredDays = {};
-            cargoUpgradeLevel = 0;
-            cargoUpdatedAt = Date.now();
-            for (const port of MARKET_PORTS) delete marketQuoteTimes[port.id];
-            marketTarget = null;
-            lastMarketPeriod = null;
-            marketAlertUntil = 0;
-            marketAlert.classList.add('hidden');
-            marketRoute.classList.add('hidden');
-            netUpgrades = {};
-            activeNet = null;
-            boatLengthMeters = 8;
-            currentEngine = STARTER_ENGINE;
-            fuelCapacity = 100;
-            fuel = 100;
-            boatCost = BOAT_UPGRADE_BASE;
-            tankCost = TANK_UPGRADE_BASE;
-            isTowing = false;
-            rescueBoat.active = false;
-            recalculateCapacity();
-            updateNetLength();
-            boat.maxSpeed = getEngineMaxSpeed();
-            boat.x = START_BOAT_POS.x;
-            boat.y = START_BOAT_POS.y;
-            boat.angle = START_BOAT_POS.angle;
-            boat.speed = 0;
-            autopilotTarget = null;
-            resetNet();
-            phase = 'IDLE';
-            initWorld();
-            closePortShop();
-            updateHud();
-            updateUIState();
-            addFloatingText(boat.x, boat.y - 34, 'Kayıt sıfırlandı', '#fca5a5');
-        }
-
         // --- Joystick Durumu ---
         const joystick = { active: false, touchId: null, dx: 0, dy: 0, maxDist: 62 };
         const directionKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
@@ -2749,11 +2696,6 @@
             if (port) openPortShop(port);
         });
         closeShopBtn.addEventListener('click', closePortShop);
-        resetSaveBtn.addEventListener('click', () => {
-            ensureAudio();
-            resetSaveProgress();
-        });
-
         buyBoatBtn.addEventListener('click', () => {
             if (getServicePort()?.type === 'yard' && score >= boatCost && boatLengthMeters < 12) {
                 score -= boatCost;
