@@ -84,6 +84,7 @@
             <div class="hud-essential">
                 <div class="text-[11px] sm:text-xs text-amber-300 font-semibold uppercase tracking-wider">Kazanç</div>
                 <div id="scoreVal" class="text-base sm:text-xl font-extrabold text-white leading-tight">0</div>
+                <button id="testMoneyBtn" type="button" class="pointer-events-auto mt-1 rounded-lg bg-amber-400 px-2 py-1 text-[10px] font-bold text-slate-950 active:scale-95">Test: +5 milyon TL</button>
             </div>
             <div class="w-px h-8 bg-slate-600/70"></div>
             <div>
@@ -3110,6 +3111,13 @@
         });
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape' && !fishGuideModal.classList.contains('hidden')) closeFishGuide();
+        });
+
+        document.getElementById('testMoneyBtn').addEventListener('click', () => {
+            if (gameState !== 'PLAYING') return;
+            score += 5_000_000;
+            updateHud();
+            saveGameProgress();
         });
 
         loadGameProgress();
