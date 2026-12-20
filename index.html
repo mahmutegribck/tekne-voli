@@ -38,6 +38,31 @@
         #joystickZone {
             touch-action: none;
         }
+        @media (max-width: 639px), (max-height: 500px) {
+            #hudPanel { top: max(8px, env(safe-area-inset-top)); left: 8px; right: 8px; gap: 6px; }
+            #hudPanel > :first-child {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 4px 8px;
+                min-width: 0;
+                padding: 7px 9px;
+                border-radius: 12px;
+            }
+            #hudPanel > :first-child > .w-px { display: none; }
+            #hudPanel > :first-child > div > div:first-child { font-size: 9px; letter-spacing: 0; line-height: 1.1; }
+            #hudPanel > :first-child > div > div:not(:first-child) { font-size: 11px; line-height: 1.2; }
+            #hudPanel > :last-child > div:first-child { width: 76px; height: 76px; }
+            #hudPanel > :last-child > span { font-size: 9px; line-height: 1; }
+            #hudPanel > :last-child > button { margin-top: 0; padding: 5px 8px; font-size: 10px; line-height: 1.2; }
+            #joystickZone { width: 104px; height: 104px; bottom: max(12px, env(safe-area-inset-bottom)); }
+            #joystickKnob { width: 44px; height: 44px; }
+            #actionGroup { bottom: max(12px, env(safe-area-inset-bottom)); }
+            #actionBtn { padding: 10px 14px; font-size: 12px; }
+            #zoomControls { bottom: 126px; padding: 4px; gap: 3px; }
+            #zoomControls button { height: 34px; }
+            #zoomOutBtn, #zoomInBtn { width: 34px; }
+            #zoomValue { min-width: 42px; font-size: 11px; }
+        }
     </style>
 </head>
 <body class="relative w-full h-full overflow-hidden">
@@ -84,7 +109,7 @@
 
             <div>
                 <div class="text-[10px] text-teal-300 font-semibold uppercase tracking-wider">Aktif ağ</div>
-                <div id="activeNetVal" class="text-sm font-extrabold text-teal-100 leading-tight">Yok</div>
+                <div id="cargoHud" class="text-sm font-extrabold text-amber-200"></div><div id="activeNetVal" class="text-sm font-extrabold text-teal-100 leading-tight">Yok</div>
             </div>
             <div>
                 <div class="text-[10px] text-sky-300 font-semibold uppercase tracking-wider">Buz</div>
@@ -156,7 +181,7 @@
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-emerald-300">Balık alıcıları</b><br>Batı Kooperatifi batı kıyısında, Balık Hali mazot iskelesinin güneyinde, Doğu Toptancısı koyun kuzeydoğu girişinde.
                     <button id="guideMarketBtn" type="button" class="mt-2 block rounded-lg bg-emerald-300 px-3 py-1.5 font-bold text-slate-950">Fiyatları karşılaştır</button>
                 </div>
-                <div class="rounded-xl bg-slate-800 p-3"><b class="text-violet-300">Tersane</b><br>Tekneyi, motoru ve mazot deposunu yükselt.</div>
+                <div class="rounded-xl bg-slate-800 p-3"><b class="text-violet-300">Tersane</b><br>Tekneyi, motoru, balık ambarını ve mazot deposunu yükselt.</div>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-sky-300">Buz İskelesi</b><br>Mazot iskelesinin kuzeyinde buz al ve avın tazeliğini koru.</div>
             </div>
             <section id="iceShop" class="hidden space-y-3 text-xs text-slate-300" aria-label="Buz satışı">
@@ -248,7 +273,7 @@
                 </section>
                 <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-3 flex items-center justify-between gap-2">
                     <div>
-                        <div class="text-xs font-bold text-white">Mazot Deposu</div>
+                        <div class="text-xs font-bold text-white">Balık Ambarı</div><div id="shopCargoInfo" class="text-[11px] text-slate-400"></div><button id="buyCargoBtn" type="button" class="rounded-xl bg-amber-400 px-3 py-2 text-slate-950 font-bold disabled:bg-slate-700 disabled:text-slate-400"></button><div class="mt-3 text-xs font-bold text-white">Mazot Deposu</div>
                         <div id="shopTankInfo" class="text-[11px] text-slate-400">100 L (+50 L)</div>
                     </div>
                     <button id="buyTankBtn" type="button" class="px-3 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-[11px] transition active:scale-95">
@@ -298,7 +323,7 @@
             <h1 id="modalTitle" class="text-2xl sm:text-3xl font-extrabold text-white mb-2">Marmara Voli Avı</h1>
             <p id="modalDesc" class="text-slate-300 text-sm mb-5 leading-relaxed">
                 <b>Ağcı İskelesi’nde</b> başlangıç bakiyenle <b>Sardalya Ağı</b> al. <b>Joystick</b> ile tekneyi sür ve <b>sonardan</b> sardalya sürülerini bul.
-                <b>8 m tekne</b>, <b>80 HP Fiat motor</b> ve <b>100 L mazot deposuyla</b> başlarsın.
+                <b>8 m tekne</b>, <b>80 HP Fiat motor</b> ve <b>100 L mazot deposu</b> ve <b>2.000 yük balık ambarıyla</b> başlarsın. Ambar dolunca balık satabilir veya tersanede kapasiteyi artırabilirsin.
                 Klavyede <b>yön tuşlarıyla</b> tekneyi sür, <b>Space</b> ile ağı bırak veya kaldır.
                 <br><br>
                 <span class="text-amber-300 font-semibold">Dikkat:</span> Mazotun litresi <b>80 TL</b>. Motor büyüdükçe tüketim artar. Mazot için Tuzla Limanı’na yanaş. <b>Fiyat al</b> düğmesiyle alıcıları karşılaştır ve avını seçtiğin limana götür.
@@ -360,6 +385,9 @@
         const sctx = sonarCanvas.getContext('2d');
 
         const scoreVal = document.getElementById('scoreVal');
+        const cargoHud = document.getElementById('cargoHud');
+        const shopCargoInfo = document.getElementById('shopCargoInfo');
+        const buyCargoBtn = document.getElementById('buyCargoBtn');
         const fishCountVal = document.getElementById('fishCountVal');
         const luferCountVal = document.getElementById('luferCountVal');
         const torikCountVal = document.getElementById('torikCountVal');
@@ -693,6 +721,9 @@
         }
 
         // Yükseltme maliyetleri
+        const CARGO_BASE = 2000, CARGO_STEP = 1000, CARGO_MAX_LEVEL = 10;
+        const CARGO_UPGRADE_BASE = 35_000, CARGO_UPGRADE_GROWTH = 1.45;
+        let cargoUpgradeLevel = 0;
         const BOAT_UPGRADE_BASE = 300_000;
         const TANK_UPGRADE_BASE = 35_000;
         const BOAT_UPGRADE_GROWTH = 1.7;
@@ -1241,7 +1272,7 @@
                     engineFilter.connect(engineGain);
                     engineGain.connect(audioCtx.destination);
 
-                    for (const [type, frequency, volume] of [['sawtooth', 42, 0.24], ['square', 21, 0.08]]) {
+                    for (const [type, frequency, volume] of [['sawtooth', 42, 0.24], ['square', 21, 0.08], ['sawtooth', 168, 0.06]]) {
                         const oscillator = audioCtx.createOscillator();
                         const layerGain = audioCtx.createGain();
                         oscillator.type = type;
@@ -1265,13 +1296,14 @@
             }
             const throttle = fuel > 0 ? Math.min(1, Math.hypot(joystick.dx, joystick.dy)) : 0;
             const speedRatio = Math.max(0, Math.min(1, boat.speed / Math.max(1, boat.maxSpeed)));
-            const targetLevel = throttle > 0.08 ? 0.022 + throttle * 0.045 : speedRatio * 0.012;
+            const targetLevel = throttle > 0.08 ? 0.04 + throttle * 0.08 : speedRatio * 0.022;
             const targetFrequency = 38 + speedRatio * 82 + throttle * 28;
             const now = audioCtx.currentTime;
             engineGain.gain.setTargetAtTime(targetLevel, now, Math.max(0.03, dt * 2));
-            engineFilter.frequency.setTargetAtTime(180 + targetFrequency * 2.2, now, 0.08);
+            engineFilter.frequency.setTargetAtTime(500 + targetFrequency * 3, now, 0.08);
             engineOscillators[0]?.frequency.setTargetAtTime(targetFrequency, now, 0.07);
             engineOscillators[1]?.frequency.setTargetAtTime(targetFrequency * 0.5, now, 0.07);
+            engineOscillators[2]?.frequency.setTargetAtTime(targetFrequency * 4, now, 0.07);
         }
         function playTone(freq, dur, type = 'sine', vol = 0.08) {
             if (!soundEnabled || !audioCtx) return;
@@ -1689,6 +1721,7 @@
                     totalSardalyaCrates,
                     totalHamsiCrates,
                     fishCargo,
+                    cargoUpgradeLevel,
                     cargoFreshness,
                     cargoUpdatedAt,
                     iceRemainingMs,
@@ -1732,6 +1765,7 @@
                     cargoFreshness[species] = Number.isFinite(freshness) ? Math.min(1, Math.max(0.4, freshness)) : 1;
                 }
                 const now = Date.now();
+                cargoUpgradeLevel = Number.isSafeInteger(d.cargoUpgradeLevel) ? Math.max(0, Math.min(CARGO_MAX_LEVEL, d.cargoUpgradeLevel)) : 0;
                 cargoUpdatedAt = Number.isFinite(d.cargoUpdatedAt) ? Math.min(now, d.cargoUpdatedAt) : now;
                 iceRemainingMs = Number.isFinite(d.iceRemainingMs) ? Math.max(0, d.iceRemainingMs) : 0;
                 coopDeliveredDays = {};
@@ -1803,6 +1837,7 @@
             }
             iceRemainingMs = 0;
             coopDeliveredDays = {};
+            cargoUpgradeLevel = 0;
             cargoUpdatedAt = Date.now();
             for (const port of MARKET_PORTS) delete marketQuoteTimes[port.id];
             marketTarget = null;
@@ -1857,13 +1892,15 @@
         }
 
         function setJoystickOffset(dx, dy) {
+            const compactControls = window.matchMedia('(max-width: 639px), (max-height: 500px)').matches;
+            const maxDist = compactControls ? Math.min(joystick.maxDist, (joystickZone.clientWidth - joystickKnob.offsetWidth) / 2) : joystick.maxDist;
             const dist = Math.hypot(dx, dy);
-            if (dist > joystick.maxDist) {
-                dx = (dx / dist) * joystick.maxDist;
-                dy = (dy / dist) * joystick.maxDist;
+            if (dist > maxDist) {
+                dx = (dx / dist) * maxDist;
+                dy = (dy / dist) * maxDist;
             }
-            joystick.dx = dx / joystick.maxDist;
-            joystick.dy = dy / joystick.maxDist;
+            joystick.dx = dx / maxDist;
+            joystick.dy = dy / maxDist;
             joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
         }
 
@@ -2042,6 +2079,10 @@
             if (shopEngineInfo.textContent !== engineInfo) shopEngineInfo.textContent = engineInfo;
             shopEngineStats.textContent = formatEngineStats(currentEngine);
             shopTankInfo.textContent = `${fuelCapacity} L (maks 400 L)`;
+            const cargoCost = upgradeCost(CARGO_UPGRADE_BASE, CARGO_UPGRADE_GROWTH, cargoUpgradeLevel);
+            shopCargoInfo.textContent = `${getCargoLoad().toLocaleString('tr-TR')} / ${getCargoCapacity().toLocaleString('tr-TR')} yük · +1.000 yük (maks 12.000)`;
+            buyCargoBtn.textContent = cargoUpgradeLevel >= CARGO_MAX_LEVEL ? 'MAKS' : `${cargoCost.toLocaleString('tr-TR')} TL`;
+            buyCargoBtn.disabled = cargoUpgradeLevel >= CARGO_MAX_LEVEL || score < cargoCost;
 
             const atMaxBoatLength = boatLengthMeters >= 12;
             const nextBoatLength = Math.min(boatLengthMeters + 1, 12);
@@ -2641,6 +2682,17 @@
             return { engine, stats, button };
         });
 
+        buyCargoBtn.addEventListener('click', () => {
+            const cost = upgradeCost(CARGO_UPGRADE_BASE, CARGO_UPGRADE_GROWTH, cargoUpgradeLevel);
+            if (getServicePort()?.type !== 'yard' || cargoUpgradeLevel >= CARGO_MAX_LEVEL || score < cost) return;
+            score -= cost;
+            cargoUpgradeLevel++;
+            sfx.catch();
+            saveGameProgress();
+            addFloatingText(boat.x, boat.y - 34, `Balık ambarı: ${getCargoCapacity().toLocaleString('tr-TR')} yük!`, '#fde047');
+            updateHud(); updateShopUI();
+        });
+
         buyTankBtn.addEventListener('click', () => {
             if (getServicePort()?.type === 'yard' && score >= tankCost && fuelCapacity < 400) {
                 score -= tankCost;
@@ -3018,6 +3070,7 @@
             document.getElementById('weatherHud').textContent = `${weather.icon} ${weather.name} · ${formatMarketTime(WEATHER_PERIOD_MS - now % WEATHER_PERIOD_MS)}`;
             document.getElementById('weatherEffects').textContent = `Av ${weatherPercent(weather.catchRate)} · Fiyat ${weatherPercent(weather.priceRate)}`;
             scoreVal.textContent = Math.round(score).toLocaleString('tr-TR') + ' TL';
+            cargoHud.textContent = `Ambar: ${getCargoLoad().toLocaleString('tr-TR')} / ${getCargoCapacity().toLocaleString('tr-TR')} yük`;
             fishCountVal.textContent = formatFishAmount('palamut', fishCargo.palamut);
             luferCountVal.textContent = formatFishAmount('lufer', fishCargo.lufer);
             torikCountVal.textContent = formatFishAmount('torik', fishCargo.torik);
@@ -3181,6 +3234,9 @@
             return SPECIES_CONFIG[species].capacityCost ?? 1;
         }
 
+        function getCargoCapacity() { return CARGO_BASE + cargoUpgradeLevel * CARGO_STEP; }
+        function getCargoLoad() { return Object.entries(fishCargo).reduce((sum, [species, amount]) => sum + amount * getFishCapacityCost(species), 0); }
+
         function finishPull() {
             const { species: targets } = NET_TYPES[activeNet];
             const upgrades = netUpgrades[activeNet];
@@ -3202,7 +3258,9 @@
             }
 
             const load = targets.reduce((sum, species) => sum + retained[species] * getFishCapacityCost(species), 0);
-            const capFactor = load > maxCatchPerHaul ? maxCatchPerHaul / load : 1;
+            const availableCargo = Math.max(0, getCargoCapacity() - getCargoLoad());
+            const allowedLoad = Math.min(maxCatchPerHaul, availableCargo);
+            const capFactor = load > allowedLoad ? allowedLoad / load : 1;
             const haul = Object.fromEntries(targets.map(species => [species, Math.floor(retained[species] * capFactor)]));
             const caught = [];
             const escaped = [];
@@ -3238,12 +3296,12 @@
                 totalSardalyaCrates += haul.sardalya ?? 0;
                 totalHamsiCrates += haul.hamsi ?? 0;
                 sfx.catch();
-                const capNote = capFactor < 1 ? ' (Kapasite dolu!)' : '';
+                const capNote = capFactor < 1 ? (availableCargo <= maxCatchPerHaul ? ' (Ambar dolu!)' : ' (Av kapasitesi dolu!)') : '';
                 addFloatingText(boat.x, boat.y - 32, `Tekneye alındı: ${caught.join(', ')}${capNote}`, '#6ee7b7');
                 if (escaped.length) addFloatingText(boat.x, boat.y - 12, `${escaped.join(', ')} kaçtı`, '#fbbf24');
             } else {
                 sfx.escape();
-                addFloatingText(boat.x, boat.y - 32, 'Balıklar kaçtı!', '#f87171');
+                addFloatingText(boat.x, boat.y - 32, availableCargo < Math.min(...targets.map(getFishCapacityCost)) ? 'Balık ambarı dolu! Balık sat veya ambarı büyüt.' : 'Balıklar kaçtı!', '#f87171');
             }
 
             resetNet();
