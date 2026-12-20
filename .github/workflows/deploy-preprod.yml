@@ -35,6 +35,8 @@ jobs:
             index.html
             marmara_map_data.js
             marmara_vector_data.js
+            multiplayer.js
+            room-rules.js
             Sea_of_Marmara_map.png
           )
           pin='sha256//rXBV8XQnkCvVOli8nJ6EkSmN58iNA7ViUaVf13pg3Rk='
