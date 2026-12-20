@@ -1532,7 +1532,8 @@
             camera.x = worldX - screenX / camera.zoom;
             camera.y = worldY - screenY / camera.zoom;
             clampCamera();
-            zoomValue.textContent = Math.round(camera.zoom * 100) + '%';
+            const zoomPercent = camera.zoom / MAX_ZOOM * 100;
+            zoomValue.textContent = zoomPercent.toLocaleString('tr-TR', { maximumFractionDigits: zoomPercent < 1 ? 1 : 0 }) + '%';
             zoomInBtn.disabled = camera.zoom >= MAX_ZOOM;
             zoomOutBtn.disabled = camera.zoom <= minZoom;
         }
@@ -3495,7 +3496,14 @@
                         remaining -= step;
                         if (distance <= step) {
                             voyageRoute.shift(); autopilotTarget = voyageRoute[0] || null;
-                            if (!autopilotTarget) { boat.speed = 0; cancelVoyage('Varış noktasına ulaşıldı'); saveGameProgress(); }
+                            if (!autopilotTarget) {
+                                boat.speed = 0;
+                                cancelVoyage('Varış noktasına ulaşıldı');
+                                setZoom(MAX_ZOOM);
+                                centerOnBoat();
+                                updateReturnBoatButton();
+                                saveGameProgress();
+                            }
                         }
                     }
                 }
