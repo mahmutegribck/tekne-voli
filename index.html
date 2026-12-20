@@ -220,7 +220,7 @@
             </section>
             <section id="marketBoard" class="hidden space-y-4 text-xs text-slate-300" aria-label="Balık teklifleri">
                 <p id="marketCycle" class="rounded-xl bg-slate-800/80 px-3 py-2 leading-relaxed text-slate-200"></p>
-                <p class="leading-relaxed text-slate-400">Alıcıları ambarındaki balıkların toplam değerine göre karşılaştır. Fiyat alarak birim fiyatları sabitleyebilirsin; satışta geçerli sabit teklif ile güncel fiyattan yüksek olanı uygulanır.</p>
+                <p class="leading-relaxed text-slate-400">Alıcıları ambarındaki balıkların toplam değerine göre karşılaştır. Fiyat alarak birim fiyatları 5 dakika sabitleyebilirsin; satışta geçerli sabit teklif ile güncel fiyattan yüksek olanı uygulanır.</p>
                 <div id="marketOffers" class="space-y-3"></div>
                 <button id="returnToMarketBtn" type="button" class="hidden w-full rounded-xl bg-emerald-300 px-3 py-2.5 font-bold text-slate-950"></button>
             </section>
@@ -555,13 +555,13 @@
                 type: 'yard', name: 'Tersane', sign: 'TERSANE', color: '#c4b5fd'
             })
         ];
-        const MARKET_PERIOD_MS = 75_000;
-        const MARKET_PROMOTION_MS = 45_000;
-        const MARKET_QUOTE_MS = 35_000;
+        const MARKET_PERIOD_MS = 5 * 60_000;
+        const MARKET_PROMOTION_MS = MARKET_PERIOD_MS;
+        const MARKET_QUOTE_MS = 5 * 60_000;
         const MARKET_PREVIEW_MS = 1_500;
-        const MARKET_SWINGS = [-15, -6, 12, 6];
+        const MARKET_SWINGS = [-6, -3, 6, 3];
         // Zaman diliminden hesaplanır; önceki hava, sabit fiyat tekliflerinde de korunur.
-        const WEATHER_PERIOD_MS = 5 * 60_000;
+        const WEATHER_PERIOD_MS = MARKET_PERIOD_MS;
         const WEATHER_TYPES = [
             { name: 'Güneşli', icon: '☀️', catchRate: 1.1, priceRate: 0.95 },
             { name: 'Yağmurlu', icon: '🌧️', catchRate: 0.9, priceRate: 1.1 },
@@ -2227,7 +2227,7 @@
                 const swing = MARKET_SWINGS[(period + index + portIndex) % MARKET_SWINGS.length];
                 const specialty = species === port.specialty;
                 const rate = 96 + portIndex + swing + (specialty ? 12 : 0)
-                    + (promotion ? (specialty ? 27 : 18) : 0);
+                    + (promotion ? (specialty ? 12 : 8) : 0);
                 return Math.round(info.price * rate / 100 * getWeather(now).priceRate);
             });
             return { prices, promotionEnd: promotion ? promotionEnd : 0 };
@@ -2254,7 +2254,7 @@
             const liveQuote = getMarketQuote(live.prices);
             const issuedAt = marketQuoteTimes[port.id] || 0;
             const locked = issuedAt && issuedAt <= now ? getMarketPrices(port, issuedAt) : null;
-            const expiresAt = locked ? Math.min(issuedAt + MARKET_QUOTE_MS, locked.promotionEnd || Infinity) : 0;
+            const expiresAt = locked ? issuedAt + MARKET_QUOTE_MS : 0;
             const lockedQuote = expiresAt > now ? getMarketQuote(locked.prices) : null;
             const usesLock = lockedQuote && lockedQuote.total > liveQuote.total;
             return {
