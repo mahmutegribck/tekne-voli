@@ -39,7 +39,9 @@
             touch-action: none;
         }
         .mobile-hud-toggle { display: none; }
+        #roomHud { bottom: 6rem; }
         @media (max-width: 639px), (max-height: 500px) {
+            #roomHud { bottom: max(8px, env(safe-area-inset-bottom)); }
             #hudStats > div:not(.hud-essential):not(.w-px) { display: none; }
             #hudStats.is-expanded > div:not(.w-px) { display: block; }
             #hudStats .mobile-hud-toggle { display: block; grid-column: 1 / -1; }
@@ -77,6 +79,11 @@
 
     <!-- Oyun Tuvali -->
     <canvas id="gameCanvas"></canvas>
+    <div id="roomHud" class="hidden absolute z-30 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-lg bg-slate-900/90 px-2 py-1 text-xs text-white whitespace-nowrap">
+        <span>Oda <strong id="roomLabel" class="select-all text-cyan-200"></strong></span>
+        <span id="roomStatus" role="status"></span>
+        <button id="leaveRoomBtn" type="button" class="rounded bg-slate-700 px-2 py-1">Çık</button>
+    </div>
 
     <!-- Üst HUD Paneli -->
     <div id="hudPanel" class="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-3 z-20">
@@ -323,7 +330,7 @@
 
     <!-- Başlangıç / Bitiş Ekranı -->
     <div id="overlayModal" class="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
-        <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-6 text-center shadow-2xl">
+        <div class="w-full max-w-md max-h-full overflow-y-auto bg-slate-900 border border-slate-700 rounded-3xl p-6 text-center shadow-2xl">
             <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-3xl mb-3">
                 ⚓
             </div>
@@ -359,12 +366,24 @@
             <button id="startBtn" type="button" class="w-full py-3.5 rounded-2xl font-extrabold text-base text-white bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 shadow-lg border border-sky-300/50 active:scale-95 transition">
                 DENİZE AÇIL
             </button>
+            <form id="roomForm" class="mt-3 grid gap-2 rounded-xl border border-slate-700 p-3 text-sm">
+                <p class="font-bold text-cyan-200">Arkadaşlarla oyna</p>
+                <input id="roomName" maxlength="20" aria-label="Tekne adı (isteğe bağlı)" placeholder="Tekne adı (isteğe bağlı)" autocomplete="nickname" class="w-full rounded-lg bg-slate-800 px-2 py-2 text-white">
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="createRoomBtn" type="button" class="rounded-lg bg-cyan-700 px-2 py-2 font-bold text-white disabled:opacity-50">Oda aç</button>
+                    <input id="roomCode" maxlength="6" aria-label="Oda kodu" placeholder="Oda kodu" autocomplete="off" autocapitalize="characters" spellcheck="false" class="min-w-0 rounded-lg bg-slate-800 px-2 py-2 uppercase text-white">
+                </div>
+                <button id="joinRoomBtn" type="submit" class="rounded-lg bg-slate-700 px-2 py-2 font-bold text-white disabled:opacity-50">Odaya katıl</button>
+                <p id="roomError" class="text-rose-300 empty:hidden" role="status"></p>
+            </form>
         </div>
     </div>
 
     <script src="marmara_vector_data.js"></script>
+    <script src="room-rules.js"></script>
+    <script src="multiplayer.js"></script>
     <script>
-        const SAVE_KEY = 'tekne_voli_marmara_save_v3';
+        let SAVE_KEY = 'tekne_voli_marmara_save_v3';
 
         // --- Canvas ve Arayüz Referansları ---
         const canvas = document.getElementById('gameCanvas');
@@ -1800,10 +1819,12 @@
             }
         }
 
-        function resetSaveProgress() {
-            try {
-                localStorage.removeItem(SAVE_KEY);
-            } catch (e) {}
+        function resetSaveProgress(removeSave = true) {
+            if (removeSave) {
+                try {
+                    localStorage.removeItem(SAVE_KEY);
+                } catch (e) {}
+            }
             score = STARTING_BALANCE;
             totalPairs = 0;
             totalLufer = 0;
@@ -1848,7 +1869,7 @@
             closePortShop();
             updateHud();
             updateUIState();
-            addFloatingText(boat.x, boat.y - 34, 'Kayıt sıfırlandı', '#fca5a5');
+            if (removeSave) addFloatingText(boat.x, boat.y - 34, 'Kayıt sıfırlandı', '#fca5a5');
         }
 
         // --- Joystick Durumu ---
@@ -2037,6 +2058,85 @@
             ensureAudio();
             startGame();
         });
+
+        const roomForm = document.getElementById('roomForm');
+        const roomName = document.getElementById('roomName');
+        const roomCode = document.getElementById('roomCode');
+        const roomError = document.getElementById('roomError');
+        const createRoomBtn = document.getElementById('createRoomBtn');
+        const joinRoomBtn = document.getElementById('joinRoomBtn');
+        let roomShoals = [];
+        let roomStocks = [];
+        let roomStockRevision = -1;
+        let roomNetPoints = [];
+        let landingRoomCatch = false;
+
+        async function enterRoom(create) {
+            if (createRoomBtn.disabled) return;
+            const code = roomCode.value.trim().toUpperCase();
+            if (!create && !/^[A-Z2-9]{6}$/.test(code)) {
+                roomError.textContent = 'Altı karakterli oda kodunu gir.';
+                roomCode.focus();
+                return;
+            }
+            roomError.textContent = '';
+            for (const button of [startBtn, createRoomBtn, joinRoomBtn]) button.disabled = true;
+            ensureAudio();
+            try {
+                await multiplayer.enter({ create, code, name: roomName.value }, room => {
+                    roomShoals = room.shoals;
+                    roomStocks = room.stocks;
+                    roomStockRevision = room.stockRevision;
+                    resetSaveProgress(false);
+                    SAVE_KEY += '_multiplayer';
+                    resetSaveBtn.classList.add('hidden');
+                    startGame();
+                }, () => ({
+                    position: [boat.x, boat.y],
+                    angle: boat.angle,
+                    length: boatLengthMeters,
+                    net: net.points.filter((_, index) => index % 2 === 0).map(point => [point.x, point.y])
+                }), applyRoomStocks);
+            } catch (error) {
+                roomError.textContent = error.status ? error.message : 'Oda sunucusuna bağlanılamadı.';
+                for (const button of [startBtn, createRoomBtn, joinRoomBtn]) button.disabled = false;
+            }
+        }
+
+        createRoomBtn.addEventListener('click', () => enterRoom(true));
+        roomForm.addEventListener('submit', event => {
+            event.preventDefault();
+            enterRoom(false);
+        });
+
+        function initRoomShoals() {
+            schools = roomShoals.map(([species, x, y, , spreadRadius], id) => ({
+                id, species, x, y, spreadRadius, sizeRatio: 0.5, totalPairs: 0
+            }));
+            fishes = schools.flatMap(school => Array.from({ length: roomRules.fishPerSchool }, (_, index) => {
+                const offset = roomRules.fishOffset(school.id, index, school.spreadRadius);
+                return {
+                    school, typeKey: school.species,
+                    x: school.x + offset.x,
+                    y: school.y + offset.y,
+                    vx: Math.cos(offset.angle), vy: Math.sin(offset.angle),
+                    pairs: 0, caught: false, trapped: false
+                };
+            }));
+            applyRoomStocks(roomStocks);
+        }
+
+        function applyRoomStocks(stocks, revision = roomStockRevision) {
+            if (revision < roomStockRevision) return;
+            roomStockRevision = revision;
+            roomStocks = stocks;
+            for (const school of schools) school.totalPairs = stocks[school.id] ?? 0;
+            for (const fish of fishes) {
+                if (fish.trapped) continue;
+                fish.pairs = fish.school.totalPairs / roomRules.fishPerSchool;
+                fish.caught = fish.pairs === 0;
+            }
+        }
 
         function formatBoatComparison(current, next, unit) {
             const currentText = current.toLocaleString('tr-TR');
@@ -2963,6 +3063,10 @@
             schools = [];
             fishes = [];
             floatingTexts = [];
+            if (multiplayer.active) {
+                initRoomShoals();
+                return;
+            }
             for (let i = 0; i < 36; i++) spawnSchool('palamut');
             for (let i = 0; i < 24; i++) spawnSchool('lufer');
             for (let i = 0; i < 12; i++) spawnSchool('torik');
@@ -3052,7 +3156,9 @@
             net.pullProgress = 0;
             net.gapKulac = 0;
             net.trappedFish.forEach(f => { f.trapped = false; });
+            if (multiplayer.active) applyRoomStocks(roomStocks);
             net.trappedFish = [];
+            roomNetPoints = [];
         }
 
         const freshnessHud = Object.fromEntries(Object.entries({
@@ -3205,6 +3311,7 @@
             }
 
             phase = 'PULLING';
+            if (multiplayer.active) roomNetPoints = net.points.map(point => [point.x, point.y]);
             net.pullProgress = 0;
             sfx.close();
             if (gapKulac > 0) {
@@ -3234,7 +3341,7 @@
         function getCargoCapacity() { return CARGO_BASE + cargoUpgradeLevel * CARGO_STEP; }
         function getCargoLoad() { return Object.entries(fishCargo).reduce((sum, [species, amount]) => sum + amount * getFishCapacityCost(species), 0); }
 
-        function finishPull() {
+        async function finishPull() {
             const { species: targets } = NET_TYPES[activeNet];
             const upgrades = netUpgrades[activeNet];
             const retention = getNetRetention(upgrades);
@@ -3259,6 +3366,29 @@
             const allowedLoad = Math.min(maxCatchPerHaul, availableCargo);
             const capFactor = load > allowedLoad ? allowedLoad / load : 1;
             const haul = Object.fromEntries(targets.map(species => [species, Math.floor(retained[species] * capFactor)]));
+            if (multiplayer.active) {
+                const wanted = new Map();
+                for (const [fish, amount] of retainedByFish) {
+                    const id = fish.school.id;
+                    wanted.set(id, (wanted.get(id) ?? 0) + amount * capFactor);
+                }
+                const claims = [...wanted].map(([id, amount]) => [id, Math.floor(amount)]).filter(([, amount]) => amount > 0);
+                if (claims.length) {
+                    landingRoomCatch = true;
+                    try {
+                        const result = await multiplayer.land(claims, [boat.x, boat.y], roomNetPoints);
+                        for (const species of targets) haul[species] = result.accepted[species] ?? 0;
+                        applyRoomStocks(result.stocks, result.stockRevision);
+                    } catch {
+                        failNet('Av sunucuda onaylanamadı. Oda bağlantısını kontrol et.');
+                        return;
+                    } finally {
+                        landingRoomCatch = false;
+                    }
+                } else {
+                    for (const species of targets) haul[species] = 0;
+                }
+            }
             const caught = [];
             const escaped = [];
 
@@ -3270,7 +3400,7 @@
                 if (missed) escaped.push(`${formatFishAmount(species, missed)} ${name}`);
             }
 
-            for (const [f, amount] of retainedByFish) {
+            for (const [f, amount] of multiplayer.active ? [] : retainedByFish) {
                 const landed = haul[f.typeKey];
                 if (landed) {
                     const share = landed * amount / retained[f.typeKey];
@@ -3302,8 +3432,10 @@
             }
 
             resetNet();
-            fishes = fishes.filter(f => f.school.totalPairs >= 1);
-            schools = schools.filter(school => school.totalPairs >= 1);
+            if (!multiplayer.active) {
+                fishes = fishes.filter(f => f.school.totalPairs >= 1);
+                schools = schools.filter(school => school.totalPairs >= 1);
+            }
             phase = 'IDLE';
             ensureAccessibleFish();
             updateHud();
@@ -3312,7 +3444,7 @@
         }
 
         function ensureAccessibleFish() {
-            if (!activeNet) return;
+            if (multiplayer.active || !activeNet) return;
             const targets = NET_TYPES[activeNet].species;
             const maxSeaDepth = getCurrentBoatLimits().maxSeaDepth;
             const coastY = getCoastY(boat.x);
@@ -3480,7 +3612,7 @@
                 } else {
                     updateUIState();
                 }
-            } else if (phase === 'PULLING') {
+            } else if (phase === 'PULLING' && !landingRoomCatch) {
                 const pullStep = dt * 0.24 * getPullSpeedFactor();
                 net.pullProgress += pullStep;
                 const shrinkRatio = Math.min(1, pullStep / Math.max(0.05, 1 - net.pullProgress + pullStep));
@@ -3488,7 +3620,7 @@
                     pt.x += (boat.x - pt.x) * shrinkRatio;
                     pt.y += (boat.y - pt.y) * shrinkRatio;
                 }
-                for (const f of net.trappedFish) {
+                for (const f of multiplayer.active ? [] : net.trappedFish) {
                     f.x += (boat.x - f.x) * shrinkRatio;
                     f.y += (boat.y - f.y) * shrinkRatio;
                 }
@@ -3501,6 +3633,29 @@
 
             if (Math.random() < dt * 0.5) ensureAccessibleFish();
 
+            if (!multiplayer.active) updateSoloFish(dt);
+
+            for (const ft of floatingTexts) {
+                ft.y -= 28 * dt;
+                ft.life -= dt;
+            }
+            floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+            // Harita otomatik olarak tekneyi takip etsin (manuel sürükleme dışındayken)
+            if (cameraFollow && !mapPan.active) {
+                const targetX = boat.x - (viewW / camera.zoom) / 2;
+                const targetY = boat.y - (viewH / camera.zoom) / 2;
+                const smooth = 1 - Math.exp(-8 * dt);
+                camera.x += (targetX - camera.x) * smooth;
+                camera.y += (targetY - camera.y) * smooth;
+            }
+
+            clampCamera();
+            updateReturnBoatButton();
+            updateHud();
+        }
+
+        function updateSoloFish(dt) {
             for (const s of schools) {
                 s.turnTimer -= dt;
                 if (s.turnTimer <= 0) {
@@ -3572,25 +3727,6 @@
                 keepInWater(f, previousX, previousY);
             }
 
-            for (const ft of floatingTexts) {
-                ft.y -= 28 * dt;
-                ft.life -= dt;
-            }
-            floatingTexts = floatingTexts.filter(ft => ft.life > 0);
-
-            // Harita otomatik olarak tekneyi takip etsin (manuel sürükleme dışındayken)
-            if (cameraFollow && !mapPan.active) {
-                const targetX = boat.x - (viewW / camera.zoom) / 2;
-                const targetY = boat.y - (viewH / camera.zoom) / 2;
-                const smooth = 1 - Math.exp(-8 * dt);
-                camera.x += (targetX - camera.x) * smooth;
-                camera.y += (targetY - camera.y) * smooth;
-            }
-
-            clampCamera();
-            updateReturnBoatButton();
-
-            updateHud();
         }
 
         // --- Çizim Fonksiyonları ---
@@ -4073,6 +4209,7 @@
             ctx.restore();
 
             for (const f of fishes) {
+                if (f.caught) continue;
                 if (f.x < camera.x - 36 || f.x > camera.x + viewW / camera.zoom + 36 || f.y < camera.y - 36 || f.y > camera.y + viewH / camera.zoom + 36) continue;
                 const ang = Math.atan2(f.vy, f.vx);
                 const spCfg = SPECIES_CONFIG[f.typeKey] || SPECIES_CONFIG.palamut;
@@ -4179,6 +4316,7 @@
                 ctx.restore();
             }
 
+            for (const player of multiplayer.players) drawRoomBoat(player);
             ctx.save();
             ctx.translate(boat.x, boat.y);
             ctx.rotate(boat.angle);
@@ -4204,10 +4342,37 @@
             drawSonar();
         }
 
+        function drawRoomBoat(player) {
+            if (player.net.length > 1) {
+                ctx.beginPath();
+                ctx.moveTo(...player.net[0]);
+                for (const point of player.net.slice(1)) ctx.lineTo(...point);
+                ctx.strokeStyle = '#67e8f9';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            ctx.rotate(player.heading);
+            ctx.scale(1.45, 1.45);
+            drawFishingBoat(ctx, player.length);
+            ctx.restore();
+            ctx.save();
+            ctx.font = `bold ${12 / camera.zoom}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 3 / camera.zoom;
+            ctx.strokeStyle = '#082332';
+            ctx.fillStyle = '#a5f3fc';
+            ctx.strokeText(player.name, player.x, player.y - 22 / camera.zoom);
+            ctx.fillText(player.name, player.x, player.y - 22 / camera.zoom);
+            ctx.restore();
+        }
+
         function loop(ts) {
             if (!lastTime) lastTime = ts;
             const dt = Math.min(0.05, (ts - lastTime) / 1000);
             lastTime = ts;
+            multiplayer.smoothBoats(dt);
             const nearPort = isNearDock() || SERVICE_PORTS.some(port => Math.hypot(boat.x - port.x, boat.y - port.y) < PORT_RADIUS * 2);
             const steps = autopilotTarget && phase === 'IDLE' && !isTowing && !nearPort && canUseGameplayControls() ? voyageSpeed : 1;
             for (let i = 0; i < steps; i++) update(dt);
