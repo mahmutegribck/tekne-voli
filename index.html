@@ -78,18 +78,15 @@
             #hudPanel > :first-child > .w-px { display: none; }
             #hudPanel > :first-child > div > div:first-child { font-size: 9px; letter-spacing: 0; line-height: 1.1; }
             #hudPanel > :first-child > div > div:not(:first-child) { font-size: 11px; line-height: 1.2; }
-            #hudPanel > :last-child > div:first-child { width: 76px; height: 76px; }
+            #hudPanel > :last-child > div:first-child { width: clamp(112px, 34vw, 150px); height: clamp(112px, 34vw, 150px); }
             #hudPanel > :last-child > span { font-size: 9px; line-height: 1; }
             #hudPanel > :last-child > button { margin-top: 0; padding: 5px 8px; font-size: 10px; line-height: 1.2; }
             #joystickZone { width: 104px; height: 104px; bottom: max(12px, env(safe-area-inset-bottom)); }
             #joystickKnob { width: 44px; height: 44px; }
             #actionGroup { bottom: max(12px, env(safe-area-inset-bottom)); }
             #actionBtn { padding: 10px 14px; font-size: 12px; }
-            #zoomControls { left: max(8px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 112px); transform: none; padding: 3px; gap: 3px; }
-            #zoomControls button { height: 40px; }
-            #zoomOutBtn, #zoomInBtn { width: 40px; }
-            #zoomFitBtn { padding: 0 6px; font-size: 10px; }
-            #zoomValue { display: none; }
+            #zoomControls { left: max(8px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 112px); transform: none; padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; }
+            #zoomControls > :not(#returnBoatBtn) { display: none; }
         }
     </style>
 </head>
@@ -208,7 +205,7 @@
                 <p>1 deniz mili: <b>100 TL</b> · Kuş uçuşu mesafe 0,1 mile yuvarlanır. Mazot rota boyunca harcanır; iptalde ücret iade edilmez.</p>
                 <div id="fastPortList" class="space-y-2"></div>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-pink-300">Kooperatif</b><br>Balık siparişlerini primli fiyatla teslim et.</div>
-                <p>Limanlar Tuzla koyunun iki kıyısına yayılır. Sonardaki renkli işaretleri takip et ve hizmet almak için su üzerindeki yanaşma alanına gir.</p>
+                <p>Limanlar Tuzla koyunun iki kıyısına yayılır. Haritadaki liman işaretlerini takip et ve hizmet almak için su üzerindeki yanaşma alanına gir.</p>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-cyan-300">Ağcı İskelesi</b><br>Ağ satın al, değiştir ve her ağın boyunu, derinliğini, kalitesini yükselt.</div>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-orange-300">Mazot İskelesi</b><br>Depoyu doldur. Mazot 80 TL/L.</div>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-emerald-300">Balık alıcıları</b><br>Batı Kooperatifi batı kıyısında, Balık Hali mazot iskelesinin güneyinde, Doğu Toptancısı koyun kuzeydoğu girişinde.
@@ -344,6 +341,7 @@
             ⛽ DEPOYU FULLE
         </button>
         <button id="portShopBtn" type="button" class="hidden px-4 py-2.5 rounded-2xl bg-slate-900 border-2 border-sky-300 text-sky-100 font-extrabold text-xs sm:text-sm shadow-2xl active:scale-95"></button>
+        <div id="netRemaining" class="hidden rounded-xl border border-amber-300/70 bg-slate-950/90 px-3 py-2 text-xs sm:text-sm font-bold text-amber-100 shadow-xl"></div>
         <button id="actionBtn" type="button" aria-keyshortcuts="Space" class="px-6 py-4 rounded-2xl font-extrabold text-sm sm:text-base tracking-wide shadow-2xl border-2 transition-all active:scale-95 bg-gradient-to-br from-emerald-500 to-teal-600 border-emerald-200 text-white">
             AĞ AT
         </button>
@@ -429,6 +427,7 @@
         const depthVal = document.getElementById('depthVal');
         const fuelVal = document.getElementById('fuelVal');
         const actionBtn = document.getElementById('actionBtn');
+        const netRemaining = document.getElementById('netRemaining');
         const refuelBtn = document.getElementById('refuelBtn');
         const rescueBtn = document.getElementById('rescueBtn');
 
@@ -2524,7 +2523,7 @@
                 card.quoteBtn.setAttribute('aria-label', lockedQuote
                     ? `${port.name} sabit teklif · ${Math.ceil((expiresAt - now) / 1000)} saniye kaldı`
                     : `${port.name} için fiyat al`);
-                card.routeBtn.textContent = marketTarget === port ? 'İşareti kaldır' : 'Sonarda işaretle';
+                card.routeBtn.textContent = marketTarget === port ? 'İşareti kaldır' : 'Haritada işaretle';
                 const { distance, fee, arrivalRadius } = getFastTravelDetails(port);
                 card.fastBtn.disabled = distance <= arrivalRadius || fuel <= 0 || score < fee || phase !== 'IDLE' || fastTravelPending;
                 card.fastBtn.textContent = distance <= arrivalRadius ? 'Buradasın' : fuel <= 0 ? 'Mazot yok' : score < fee ? `Yetersiz bakiye · ${fee.toLocaleString('tr-TR')} TL` : `Hızlı git · ${fee.toLocaleString('tr-TR')} TL`;
@@ -3315,6 +3314,12 @@
             fuelVal.className = fuel <= fuelCapacity * 0.2
                 ? 'text-sm sm:text-base font-extrabold text-rose-400 leading-tight'
                 : 'text-sm sm:text-base font-extrabold text-orange-200 leading-tight';
+            netRemaining.classList.toggle('hidden', phase !== 'DEPLOYING');
+            if (phase === 'DEPLOYING') {
+                const remainingKulac = Math.ceil(Math.max(0, net.maxLength - net.currentLength) / PIXELS_PER_KULAC);
+                const remainingText = `Ağ kaldı: ${remainingKulac.toLocaleString('tr-TR')} kulaç`;
+                if (netRemaining.textContent !== remainingText) netRemaining.textContent = remainingText;
+            }
 
             rescueBtn.classList.toggle('hidden', !(gameState === 'PLAYING' && fuel <= 0 && !isTowing));
 
@@ -3901,40 +3906,6 @@
             sctx.moveTo(cx, cy);
             sctx.lineTo(cx + Math.cos(sonarAngle) * r, cy + Math.sin(sonarAngle) * r);
             sctx.stroke();
-
-            // Mazot iskelesi yönü (turuncu işaret)
-            const ddx = DOCK.approachX - boat.x;
-            const ddy = DOCK.approachY - boat.y;
-            const ddist = Math.hypot(ddx, ddy);
-            const clampedD = Math.min(ddist, RADAR_RANGE);
-            if (ddist > 1) {
-                const drx = cx + (ddx / ddist) * (clampedD / RADAR_RANGE) * (r - 3);
-                const dry = cy + (ddy / ddist) * (clampedD / RADAR_RANGE) * (r - 3);
-                sctx.fillStyle = '#fb923c';
-                sctx.beginPath();
-                sctx.rect(drx - 3, dry - 3, 6, 6);
-                sctx.fill();
-            }
-
-            for (const port of SERVICE_PORTS) {
-                const dx = port.x - boat.x;
-                const dy = port.y - boat.y;
-                const distance = Math.hypot(dx, dy);
-                const factor = (r - 9) / Math.max(distance, RADAR_RANGE);
-                const x = cx + dx * factor;
-                const y = cy + dy * factor;
-                sctx.fillStyle = port.color;
-                sctx.beginPath();
-                sctx.arc(x, y, 3.5, 0, Math.PI * 2);
-                sctx.fill();
-                if (port === marketTarget) {
-                    sctx.strokeStyle = '#fff';
-                    sctx.lineWidth = 2;
-                    sctx.beginPath();
-                    sctx.arc(x, y, 7, 0, Math.PI * 2);
-                    sctx.stroke();
-                }
-            }
 
             for (const s of schools) {
                 const members = fishes.filter(f => f.school === s && !f.caught);
