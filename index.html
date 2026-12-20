@@ -38,7 +38,14 @@
         #joystickZone {
             touch-action: none;
         }
+        .mobile-hud-toggle { display: none; }
         @media (max-width: 639px), (max-height: 500px) {
+            #hudStats > div:not(.hud-essential):not(.w-px) { display: none; }
+            #hudStats.is-expanded > div:not(.w-px) { display: block; }
+            #hudStats .mobile-hud-toggle { display: block; grid-column: 1 / -1; }
+            #sonarPanel > .mobile-hud-toggle { display: block; }
+            #sonarPanel:not(.is-expanded) > button:not(.mobile-hud-toggle) { display: none; }
+            .mobile-hud-toggle { pointer-events: auto; border: 1px solid #64748b; border-radius: 8px; background: #1e293b; color: white; padding: 5px 8px; font-size: 10px; font-weight: 700; line-height: 1.2; }
             #hudPanel { top: max(8px, env(safe-area-inset-top)); left: 8px; right: 8px; gap: 6px; }
             #hudPanel > :first-child {
                 display: grid;
@@ -72,8 +79,8 @@
 
     <!-- Üst HUD Paneli -->
     <div id="hudPanel" class="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-3 z-20">
-        <div class="flex flex-wrap items-center gap-4 sm:gap-5 bg-slate-900/80 backdrop-blur-md border border-slate-500/60 rounded-2xl px-5 py-3 shadow-2xl">
-            <div>
+        <div id="hudStats" class="flex flex-wrap items-center gap-4 sm:gap-5 bg-slate-900/80 backdrop-blur-md border border-slate-500/60 rounded-2xl px-5 py-3 shadow-2xl">
+            <div class="hud-essential">
                 <div class="text-[11px] sm:text-xs text-amber-300 font-semibold uppercase tracking-wider">Kazanç</div>
                 <div id="scoreVal" class="text-base sm:text-xl font-extrabold text-white leading-tight">0</div>
             </div>
@@ -97,12 +104,12 @@
             <div class="w-px h-8 bg-slate-600/70"></div>
             <div><div class="text-[11px] sm:text-xs text-sky-300 font-semibold uppercase tracking-wider">Hamsi</div><div id="hamsiCountVal" class="text-base sm:text-xl font-extrabold text-sky-100 leading-tight">0 kasa</div></div>
             <div class="w-px h-8 bg-slate-600/70"></div>
-            <div>
+            <div class="hud-essential">
                 <div class="text-[11px] sm:text-xs text-cyan-300 font-semibold uppercase tracking-wider">Derinlik</div>
                 <div id="depthVal" class="text-base sm:text-xl font-extrabold text-cyan-200 leading-tight">0 kulaç</div>
             </div>
             <div class="w-px h-8 bg-slate-600/70"></div>
-            <div>
+            <div class="hud-essential">
                 <div class="text-[11px] sm:text-xs text-orange-300 font-semibold uppercase tracking-wider">Mazot</div>
                 <div id="fuelVal" class="text-base sm:text-xl font-extrabold text-orange-200 leading-tight">100 / 100 L</div>
             </div>
@@ -121,14 +128,16 @@
                 <div id="weatherEffects" class="text-[10px] text-sky-200"></div>
             </div>
 
+            <button id="hudStatsToggle" type="button" class="mobile-hud-toggle" aria-expanded="false" aria-controls="hudStats">Detaylar ▾</button>
         </div>
 
         <!-- Sağ Üst Sonar -->
-        <div class="relative flex shrink-0 flex-col items-end gap-1.5">
+        <div id="sonarPanel" class="relative flex shrink-0 flex-col items-end gap-1.5">
             <div class="relative w-40 h-40 sm:w-48 sm:h-48 lg:w-56 lg:h-56 rounded-full border-2 border-emerald-400/80 bg-slate-950/85 shadow-2xl overflow-hidden">
                 <canvas id="sonarCanvas" width="224" height="224" class="w-full h-full"></canvas>
             </div>
             <span class="text-xs font-bold tracking-widest text-emerald-300/95 uppercase pr-1">Sonar</span>
+            <button id="hudMenuToggle" type="button" class="mobile-hud-toggle" aria-expanded="false" aria-controls="sonarPanel">Menü ▾</button>
             <button id="soundToggleBtn" type="button" aria-pressed="true" class="pointer-events-auto mt-1 px-4 py-2.5 rounded-xl bg-slate-800/90 text-white font-bold text-sm shadow-lg border border-slate-500 transition active:scale-95">🔊 Ses Açık</button>
             <button id="shopToggleBtn" type="button" class="pointer-events-auto mt-1 px-4 py-2.5 rounded-xl bg-amber-500/90 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-lg border border-amber-200 transition active:scale-95">
                 ⚓ Limanlar
@@ -406,6 +415,18 @@
         const iceShop = document.getElementById('iceShop');
         const iceShopStock = document.getElementById('iceShopStock');
         const buyIceBtn = document.getElementById('buyIceBtn');
+        for (const [buttonId, panelId, label] of [
+            ['hudStatsToggle', 'hudStats', 'Detaylar'],
+            ['hudMenuToggle', 'sonarPanel', 'Menü']
+        ]) {
+            const button = document.getElementById(buttonId);
+            const panel = document.getElementById(panelId);
+            button.addEventListener('click', () => {
+                const expanded = panel.classList.toggle('is-expanded');
+                button.setAttribute('aria-expanded', String(expanded));
+                button.textContent = `${label} ${expanded ? '▴' : '▾'}`;
+            });
+        }
         const shopToggleBtn = document.getElementById('shopToggleBtn');
         const soundToggleBtn = document.getElementById('soundToggleBtn');
         const shopModal = document.getElementById('shopModal');
@@ -622,7 +643,7 @@
         const KULAC_PER_BOY = 70;
         const PIXELS_PER_KULAC = 4;
         const BASE_NET_RETENTION = 0.65;
-        const NET_QUALITY_BONUS = 10;
+        const NET_QUALITY_BONUS = 25;
         const NET_UPGRADES = {
             boy: { label: 'Boy', min: 3, max: 6, price: 140_000, boatLimit: 'maxBoy' },
             depth: { label: 'Derinlik', min: 8, max: 18, price: 60_000, boatLimit: 'maxDepth' },
