@@ -65,10 +65,11 @@
             #joystickKnob { width: 44px; height: 44px; }
             #actionGroup { bottom: max(12px, env(safe-area-inset-bottom)); }
             #actionBtn { padding: 10px 14px; font-size: 12px; }
-            #zoomControls { bottom: 126px; padding: 4px; gap: 3px; }
-            #zoomControls button { height: 34px; }
-            #zoomOutBtn, #zoomInBtn { width: 34px; }
-            #zoomValue { min-width: 42px; font-size: 11px; }
+            #zoomControls { left: max(8px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 112px); transform: none; padding: 3px; gap: 3px; }
+            #zoomControls button { height: 40px; }
+            #zoomOutBtn, #zoomInBtn { width: 40px; }
+            #zoomFitBtn { padding: 0 6px; font-size: 10px; }
+            #zoomValue { display: none; }
         }
     </style>
 </head>
@@ -145,6 +146,7 @@
             <button id="marketToggleBtn" type="button" class="pointer-events-auto px-3 py-1 rounded-xl bg-emerald-300 text-slate-950 font-extrabold text-[10px] sm:text-xs shadow-lg">
                 Fiyat al
             </button>
+            <button id="callIceBtn" type="button" class="pointer-events-auto px-3 py-2 rounded-xl bg-sky-300 text-slate-950 font-bold text-xs shadow-lg">🧊 Buz çağır</button>
             <button id="fishGuideBtn" type="button" class="pointer-events-auto px-3 py-2 rounded-xl bg-sky-900/95 border border-sky-400/60 text-sky-100 font-bold text-xs shadow-lg">Balık rehberi</button>
             <div class="absolute right-0 top-full mt-2 w-48 max-w-[60vw] space-y-1 text-[11px]">
                 <button id="marketAlert" type="button" class="hidden pointer-events-auto w-full rounded-xl border border-amber-400/70 bg-slate-950/95 px-3 py-2 text-left font-semibold text-amber-100 shadow-xl">
@@ -154,11 +156,6 @@
                 <button id="marketRoute" type="button" class="hidden pointer-events-auto w-full rounded-xl border border-emerald-400/60 bg-slate-950/90 px-3 py-2 text-left font-semibold text-emerald-100 shadow-lg"></button>
             </div>
         </div>
-    </div>
-
-    <!-- Durum Bilgisi Rozeti (Üst Orta - HUD'un hemen altı) -->
-    <div id="statusBadge" class="hidden pointer-events-none absolute top-20 sm:top-20 left-1/2 -translate-x-1/2 z-20 bg-slate-900/85 backdrop-blur-md border border-slate-500/60 text-white text-xs sm:text-sm font-semibold px-4 py-1.5 rounded-full shadow-xl whitespace-nowrap">
-        Sürüye yaklaş ve AĞ AT
     </div>
 
     <div id="fishGuideModal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="fishGuideTitle">
@@ -191,11 +188,12 @@
                     <button id="guideMarketBtn" type="button" class="mt-2 block rounded-lg bg-emerald-300 px-3 py-1.5 font-bold text-slate-950">Fiyatları karşılaştır</button>
                 </div>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-violet-300">Tersane</b><br>Tekneyi, motoru, balık ambarını ve mazot deposunu yükselt.</div>
-                <div class="rounded-xl bg-slate-800 p-3"><b class="text-sky-300">Buz İskelesi</b><br>Mazot iskelesinin kuzeyinde buz al ve avın tazeliğini koru.</div>
+                <div class="rounded-xl bg-slate-800 p-3"><b class="text-sky-300">Buz İskelesi</b><br>Mazot iskelesinin kuzeyinde buz al veya çağırma bedeliyle buz çağır ve avın tazeliğini koru.</div>
             </div>
             <section id="iceShop" class="hidden space-y-3 text-xs text-slate-300" aria-label="Buz satışı">
             <p>Buz alındığında teknedeki balıkların tazeliği %100'e sıfırlanır. Buz eriyene kadar tazelik korunur; buz bitince zamanla azalır.</p>
                 <p id="iceShopStock" class="text-sky-200"></p>
+                <p id="iceShopPrice" class="text-sky-200"></p>
                 <button id="buyIceBtn" type="button" class="w-full rounded-xl bg-sky-300 px-3 py-2.5 font-extrabold text-slate-950 disabled:bg-slate-700 disabled:text-white"></button>
             </section>
             <section id="coopShop" class="hidden space-y-3 text-xs text-slate-300" aria-label="Kooperatif siparişleri">
@@ -220,10 +218,10 @@
                 <p id="marketStatus" class="empty:hidden text-emerald-200" role="status"></p>
                 <button id="compareMarketBtn" type="button" class="w-full rounded-xl border border-slate-600 px-3 py-2 font-bold text-slate-200">Alıcıları karşılaştır</button>
             </section>
-            <section id="marketBoard" class="hidden space-y-3 text-xs text-slate-300" aria-label="Balık teklifleri">
-                <p id="marketCycle" class="font-semibold text-emerald-200"></p>
-                <p>Fiyat alarak birim fiyatları süreliğine sabitleyebilirsin. Yanaştığında geçerli teklif ile güncel fiyattan yüksek olan tutar uygulanır.</p>
-                <div id="marketOffers" class="space-y-2"></div>
+            <section id="marketBoard" class="hidden space-y-4 text-xs text-slate-300" aria-label="Balık teklifleri">
+                <p id="marketCycle" class="rounded-xl bg-slate-800/80 px-3 py-2 leading-relaxed text-slate-200"></p>
+                <p class="leading-relaxed text-slate-400">Alıcıları ambarındaki balıkların toplam değerine göre karşılaştır. Fiyat alarak birim fiyatları sabitleyebilirsin; satışta geçerli sabit teklif ile güncel fiyattan yüksek olanı uygulanır.</p>
+                <div id="marketOffers" class="space-y-3"></div>
                 <button id="returnToMarketBtn" type="button" class="hidden w-full rounded-xl bg-emerald-300 px-3 py-2.5 font-bold text-slate-950"></button>
             </section>
             <div id="netShop" class="hidden space-y-3 text-left">
@@ -358,20 +356,6 @@
                     </button>
                 </div>
             </div>
-            <div class="mb-5 bg-slate-800/80 border border-slate-700 rounded-2xl p-3 flex items-center justify-between gap-3">
-                <div class="text-left">
-                    <div class="text-xs font-bold text-emerald-300">Bilgi Mesajı</div>
-                    <div class="text-[10px] text-slate-400">Üst ortadaki durum rozeti</div>
-                </div>
-                <div class="grid grid-cols-2 gap-1.5 w-36">
-                    <button id="badgeOnBtn" type="button" class="py-2 px-2 rounded-xl border-2 text-xs font-extrabold transition active:scale-95 border-slate-600 bg-slate-900/70 text-slate-300">
-                        Açık
-                    </button>
-                    <button id="badgeOffBtn" type="button" class="py-2 px-2 rounded-xl border-2 text-xs font-extrabold transition active:scale-95 border-emerald-400 bg-emerald-500/20 text-white">
-                        Kapalı
-                    </button>
-                </div>
-            </div>
             <button id="startBtn" type="button" class="w-full py-3.5 rounded-2xl font-extrabold text-base text-white bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 shadow-lg border border-sky-300/50 active:scale-95 transition">
                 DENİZE AÇIL
             </button>
@@ -405,7 +389,6 @@
         const depthVal = document.getElementById('depthVal');
         const fuelVal = document.getElementById('fuelVal');
         const actionBtn = document.getElementById('actionBtn');
-        const statusBadge = document.getElementById('statusBadge');
         const refuelBtn = document.getElementById('refuelBtn');
         const rescueBtn = document.getElementById('rescueBtn');
 
@@ -415,6 +398,8 @@
         const iceShop = document.getElementById('iceShop');
         const iceShopStock = document.getElementById('iceShopStock');
         const buyIceBtn = document.getElementById('buyIceBtn');
+        const iceShopPrice = document.getElementById('iceShopPrice');
+        const callIceBtn = document.getElementById('callIceBtn');
         for (const [buttonId, panelId, label] of [
             ['hudStatsToggle', 'hudStats', 'Detaylar'],
             ['hudMenuToggle', 'sonarPanel', 'Menü']
@@ -480,32 +465,6 @@
         const layoutLeftJoyBtn = document.getElementById('layoutLeftJoyBtn');
         const layoutRightJoyBtn = document.getElementById('layoutRightJoyBtn');
         let controlLayout = 'left-joy'; // 'left-joy' veya 'right-joy'
-        const badgeOnBtn = document.getElementById('badgeOnBtn');
-        const badgeOffBtn = document.getElementById('badgeOffBtn');
-        let showStatusBadge = false;
-
-        function applyStatusBadge(enabled) {
-            showStatusBadge = Boolean(enabled);
-            if (showStatusBadge) {
-                badgeOnBtn.className = 'py-2 px-2 rounded-xl border-2 text-xs font-extrabold transition active:scale-95 border-emerald-400 bg-emerald-500/20 text-white';
-                badgeOffBtn.className = 'py-2 px-2 rounded-xl border-2 text-xs font-extrabold transition active:scale-95 border-slate-600 bg-slate-900/70 text-slate-300';
-            } else {
-                badgeOffBtn.className = 'py-2 px-2 rounded-xl border-2 text-xs font-extrabold transition active:scale-95 border-emerald-400 bg-emerald-500/20 text-white';
-                badgeOnBtn.className = 'py-2 px-2 rounded-xl border-2 text-xs font-extrabold transition active:scale-95 border-slate-600 bg-slate-900/70 text-slate-300';
-            }
-            updateUIState();
-        }
-
-        badgeOnBtn.addEventListener('click', () => {
-            ensureAudio();
-            applyStatusBadge(true);
-            saveGameProgress();
-        });
-        badgeOffBtn.addEventListener('click', () => {
-            ensureAudio();
-            applyStatusBadge(false);
-            saveGameProgress();
-        });
         function applyControlLayout(layout) {
             controlLayout = layout === 'right-joy' ? 'right-joy' : 'left-joy';
             if (controlLayout === 'left-joy') {
@@ -619,6 +578,7 @@
         }
         const COOP_AMOUNTS = { palamut: 30, lufer: 20, torik: 10, sardalya: 2, hamsi: 3 };
         const ICE_PRICE = 3_000;
+        const ICE_DELIVERY_FEE = 1_500;
         const ICE_PACK_MS = 5 * 60_000;
         const RESCUE_FUEL_LITERS = 10;
         const START_BOAT_POS = {
@@ -1761,8 +1721,7 @@
                     boatX: boat.x,
                     boatY: boat.y,
                     boatAngle: boat.angle,
-                    controlLayout,
-                    showStatusBadge
+                    controlLayout
                 };
                 localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
             } catch (e) {}
@@ -1835,7 +1794,6 @@
                 boat.y = validPosition ? d.boatY : START_BOAT_POS.y;
                 boat.angle = validPosition && Number.isFinite(d.boatAngle) ? d.boatAngle : START_BOAT_POS.angle;
                 applyControlLayout(d.controlLayout === 'right-joy' ? 'right-joy' : 'left-joy');
-                applyStatusBadge(Boolean(d.showStatusBadge));
                 return true;
             } catch (e) {
                 return false;
@@ -2325,16 +2283,26 @@
 
         const marketCards = MARKET_PORTS.map(port => {
             const card = document.createElement('article');
-            card.className = 'space-y-2 rounded-xl border border-slate-700 bg-slate-800/80 p-3';
+            card.className = 'space-y-3 rounded-xl border border-slate-700 bg-slate-800/80 p-3';
             card.innerHTML = `
-                <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                    <h3 class="text-sm font-extrabold"></h3>
-                    <strong class="text-emerald-200" data-total></strong>
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-extrabold"></h3>
+                        <p class="mt-1 text-slate-400" data-trip></p>
+                    </div>
+                    <div class="shrink-0 text-right">
+                        <span class="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Tahmini satış</span>
+                        <strong class="block text-base text-emerald-200" data-total></strong>
+                        <span class="text-emerald-300 empty:hidden" data-best></span>
+                    </div>
                 </div>
-                <p class="text-slate-300" data-prices></p>
                 <p class="text-amber-200 empty:hidden" data-promotion></p>
-                <p class="text-slate-200" data-trip></p>
                 <p class="text-emerald-200 empty:hidden" data-lock role="status"></p>
+                <details class="rounded-lg bg-slate-900/50 px-3 py-2">
+                    <summary class="cursor-pointer font-semibold text-slate-200">Birim fiyatlar</summary>
+                    <p class="mt-2 text-slate-400" data-price-type></p>
+                    <div class="mt-1 divide-y divide-slate-700" data-prices></div>
+                </details>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" class="rounded-lg bg-emerald-300 px-2 py-2 font-bold text-slate-950 disabled:bg-slate-700 disabled:text-slate-300" data-quote>Fiyat al</button>
                     <button type="button" class="rounded-lg border border-slate-500 px-2 py-2 font-bold text-slate-100" data-route></button>
@@ -2362,7 +2330,9 @@
             return {
                 port, card, quoteBtn, routeBtn,
                 total: card.querySelector('[data-total]'),
+                best: card.querySelector('[data-best]'),
                 prices: card.querySelector('[data-prices]'),
+                priceType: card.querySelector('[data-price-type]'),
                 promotion: card.querySelector('[data-promotion]'),
                 trip: card.querySelector('[data-trip]'),
                 lock: card.querySelector('[data-lock]')
@@ -2379,10 +2349,12 @@
                 const best = quote.total > 0 && quote.total === bestTotal;
                 card.card.classList.toggle('border-emerald-400', best);
                 card.card.classList.toggle('border-slate-700', !best);
-                card.total.textContent = quote.total ? `${best ? 'En yüksek · ' : ''}${quote.total.toLocaleString('tr-TR')} TL` : '';
+                card.total.textContent = quote.total ? `${quote.total.toLocaleString('tr-TR')} TL` : '—';
+                card.best.textContent = best ? 'En yüksek teklif' : '';
+                card.priceType.textContent = `${quote === liveQuote ? 'Güncel' : 'Sabit'} birim fiyatlar`;
                 const rates = quote.rows.map(({ name, unit, basePrice }) =>
-                    `${name} ${basePrice.toLocaleString('tr-TR')} TL/${unit}`).join(' · ');
-                card.prices.textContent = `${quote === liveQuote ? 'Güncel' : 'Sabit'} birim fiyat · ${rates}`;
+                    `<div class="flex justify-between gap-3 py-1"><span>${name}</span><span class="font-semibold text-slate-100">${basePrice.toLocaleString('tr-TR')} TL/${unit}</span></div>`).join('');
+                if (card.prices.innerHTML !== rates) card.prices.innerHTML = rates;
                 card.promotion.textContent = promotionEnd
                     ? `Avantajlı alım · ${formatMarketTime(promotionEnd - now)} kaldı` : '';
                 const trip = getMarketTrip(port);
@@ -2510,15 +2482,21 @@
 
         function renderIceShop() {
             iceShopStock.textContent = `Kalan buz süresi: ${formatIceTime()}`;
-            buyIceBtn.disabled = score < ICE_PRICE;
-            buyIceBtn.textContent = `5 dakikalık buz al · ${ICE_PRICE} TL`;
+            const deliveryFee = getServicePort() === ICE_PORT ? 0 : ICE_DELIVERY_FEE;
+            const total = ICE_PRICE + deliveryFee;
+            iceShopPrice.textContent = deliveryFee
+                ? `Buz: ${ICE_PRICE.toLocaleString('tr-TR')} TL + çağırma bedeli: ${deliveryFee.toLocaleString('tr-TR')} TL = toplam ${total.toLocaleString('tr-TR')} TL. Buz hemen teslim edilir.`
+                : `İskele fiyatı: ${ICE_PRICE.toLocaleString('tr-TR')} TL · Çağırma bedeli yok.`;
+            buyIceBtn.disabled = score < total;
+            buyIceBtn.textContent = `${deliveryFee ? '5 dakikalık buz çağır' : '5 dakikalık buz al'} · ${total.toLocaleString('tr-TR')} TL${score < total ? ' · Bakiye yetersiz' : ''}`;
         }
 
         buyIceBtn.addEventListener('click', () => {
-            if (getServicePort() !== ICE_PORT || shopModal.classList.contains('hidden')
-                || iceShop.classList.contains('hidden') || score < ICE_PRICE) return;
+            const total = ICE_PRICE + (getServicePort() === ICE_PORT ? 0 : ICE_DELIVERY_FEE);
+            if (gameState !== 'PLAYING' || shopModal.classList.contains('hidden')
+                || iceShop.classList.contains('hidden') || score < total) return;
             advanceCargoClock();
-            score -= ICE_PRICE;
+            score -= total;
             iceRemainingMs += ICE_PACK_MS;
             for (const species of Object.keys(fishCargo)) cargoFreshness[species] = 1;
             saveGameProgress();
@@ -2636,6 +2614,9 @@
             openPortShop(null, 'offers');
         }
 
+        callIceBtn.addEventListener('click', () => {
+            if (canUseGameplayControls()) openPortShop(ICE_PORT);
+        });
         marketToggleBtn.addEventListener('click', openMarketBoard);
         marketAlert.addEventListener('click', openMarketBoard);
         marketRoute.addEventListener('click', openMarketBoard);
@@ -2757,7 +2738,18 @@
             };
         }
 
-        function findMarmaraWaterPoint(minDepth = 2, maxDepth = MAX_SEA_DEPTH, clearance = 110, zone = null) {
+        const FISH_SHORE_CLEARANCE = 500;
+
+        function hasFishShoreClearance(x, y, clearance = FISH_SHORE_CLEARANCE) {
+            if (isInsideLand(x, y)) return false;
+            for (let i = 0; i < 8; i++) {
+                const angle = i * Math.PI / 4;
+                if (isInsideLand(x + Math.cos(angle) * clearance, y + Math.sin(angle) * clearance)) return false;
+            }
+            return true;
+        }
+
+        function findMarmaraWaterPoint(minDepth = 2, maxDepth = MAX_SEA_DEPTH, clearance = FISH_SHORE_CLEARANCE, zone = null) {
             const minX = zone ? zone.minX : worldWidth * 0.04;
             const maxX = zone ? zone.maxX : worldWidth * 0.96;
             const minY = zone ? zone.minY : worldHeight * 0.04;
@@ -2765,9 +2757,7 @@
             for (let attempt = 0; attempt < 400; attempt++) {
                 const rx = minX + Math.random() * (maxX - minX);
                 const ry = minY + Math.random() * (maxY - minY);
-                if (isInsideLand(rx, ry)) continue;
-                if (isInsideLand(rx + clearance, ry) || isInsideLand(rx - clearance, ry) ||
-                    isInsideLand(rx, ry + clearance) || isInsideLand(rx, ry - clearance)) continue;
+                if (!hasFishShoreClearance(rx, ry, clearance)) continue;
                 const d = getDepthAtY(ry, rx);
                 if (d >= minDepth && d <= maxDepth) return { x: rx, y: ry };
             }
@@ -2775,12 +2765,9 @@
             for (let attempt = 0; attempt < 300; attempt++) {
                 const rx = minX + Math.random() * (maxX - minX);
                 const ry = minY + Math.random() * (maxY - minY);
-                if (isInsideLand(rx, ry)) continue;
-                if (isInsideLand(rx + 28, ry) || isInsideLand(rx - 28, ry) ||
-                    isInsideLand(rx, ry + 28) || isInsideLand(rx, ry - 28)) continue;
-                return { x: rx, y: ry };
+                if (hasFishShoreClearance(rx, ry, clearance)) return { x: rx, y: ry };
             }
-            return { x: (minX + maxX) * 0.5, y: (minY + maxY) * 0.5 };
+            return null;
         }
 
         function spawnSchool(species, forceMaxDepth = null, initialPosition = null) {
@@ -2788,15 +2775,15 @@
             const zone = initialPosition ? { minX: initialPosition.x - 500, maxX: initialPosition.x + 500, minY: initialPosition.y - 500, maxY: initialPosition.y + 500 } : getSpeciesZoneBounds(species);
             let spawnPt;
             if (species === 'hamsi' || species === 'sardalya') {
-                spawnPt = findMarmaraWaterPoint(1, Math.min(18, capDepth), 42, zone);
+                spawnPt = findMarmaraWaterPoint(1, Math.min(18, capDepth), FISH_SHORE_CLEARANCE, zone);
             } else if (species === 'torik') {
-                spawnPt = findMarmaraWaterPoint(Math.min(4, capDepth), capDepth, 48, zone);
+                spawnPt = findMarmaraWaterPoint(Math.min(4, capDepth), capDepth, FISH_SHORE_CLEARANCE, zone);
             } else if (species === 'lufer') {
-                spawnPt = findMarmaraWaterPoint(1, capDepth, 36, zone);
+                spawnPt = findMarmaraWaterPoint(1, capDepth, FISH_SHORE_CLEARANCE, zone);
             } else {
-                spawnPt = findMarmaraWaterPoint(2, capDepth, 40, zone);
+                spawnPt = findMarmaraWaterPoint(2, capDepth, FISH_SHORE_CLEARANCE, zone);
             }
-            if (initialPosition) spawnPt = initialPosition;
+            if (!spawnPt) return;
             const sx = spawnPt.x;
             const syBase = spawnPt.y;
             const angle = Math.random() * Math.PI * 2;
@@ -3123,31 +3110,20 @@
         }
 
         function updateUIState() {
-            statusBadge.classList.toggle('hidden', !showStatusBadge || gameState !== 'PLAYING');
             if (isTowing) {
                 actionBtn.classList.add('hidden');
-                statusBadge.textContent = 'Yardımcı tekne sizi iskeleye çekiyor...';
                 return;
             }
             if (phase === 'IDLE') {
                 actionBtn.classList.remove('hidden');
                 actionBtn.textContent = activeNet ? 'AĞ AT' : 'AĞ AL';
                 actionBtn.className = 'px-6 py-4 rounded-2xl font-extrabold text-sm sm:text-base tracking-wide shadow-2xl border-2 transition-all active:scale-95 bg-gradient-to-br from-emerald-500 to-teal-600 border-emerald-200 text-white';
-                if (!activeNet) statusBadge.textContent = 'Ağcı İskelesi’nden Sardalya Ağı al';
-                else if (fuel <= 0) statusBadge.textContent = 'Mazot bitti! Yardımcı çağırın';
-                else if (isNearDock()) statusBadge.textContent = 'Mazot iskelesindesin! DEPOYU FULLE';
-                else statusBadge.textContent = `Sürüye yaklaş ve AĞ AT (${currentEngine.hp} HP • ${netUpgrades[activeNet].boy} boy)`;
             } else if (phase === 'DEPLOYING') {
-                const remainKulac = Math.max(0, Math.round((net.maxLength - net.currentLength) / PIXELS_PER_KULAC));
                 actionBtn.classList.remove('hidden');
                 actionBtn.textContent = 'HALKAYI KAPAT';
                 actionBtn.className = 'px-5 py-4 rounded-2xl font-extrabold text-xs sm:text-sm tracking-wide shadow-2xl border-2 transition-all active:scale-95 bg-gradient-to-br from-amber-500 to-orange-600 border-amber-200 text-white';
-                statusBadge.textContent = `Kalan ağ: ${remainKulac} kulaç`;
             } else if (phase === 'PULLING') {
                 actionBtn.classList.add('hidden');
-                const pct = Math.min(100, Math.round(net.pullProgress * 100));
-                const speedPct = Math.round(getPullSpeedFactor() * 100);
-                statusBadge.textContent = `Ağ toplanıyor: %${pct} • Hız: %${speedPct}`;
             }
         }
 
@@ -3541,9 +3517,11 @@
                 if (s.y < s.minY || s.y > s.maxY) s.angle = -s.angle;
                 s.x = Math.max(sMinX, Math.min(sMaxX, s.x));
                 s.y = Math.max(s.minY, Math.min(s.maxY, s.y));
-                if (keepInWater(s, previousX, previousY)) {
-                    // Turn the whole school toward nearby open water so followers do not press into shore.
-                    const probeDistance = 90;
+                const probeDistance = FISH_SHORE_CLEARANCE + s.spreadRadius;
+                const probeX = s.x + Math.cos(s.angle) * probeDistance;
+                const probeY = s.y + Math.sin(s.angle) * probeDistance;
+                if (keepInWater(s, previousX, previousY) || isInsideLand(probeX, probeY)) {
+                    // Kıyıya varmadan sürüyü daha açık suya çevir.
                     const candidates = [s.angle + 0.65, s.angle - 0.65, s.angle + 1.25, s.angle - 1.25, s.angle + Math.PI];
                     const openAngle = candidates.find(angle =>
                         !isInsideLand(s.x + Math.cos(angle) * probeDistance, s.y + Math.sin(angle) * probeDistance)
@@ -3875,10 +3853,13 @@
             ctx.fillStyle = port === marketTarget ? 'rgba(6,95,70,0.22)' : 'rgba(15,23,42,0.12)';
             ctx.fill();
             ctx.strokeStyle = port.color; ctx.lineWidth = 2; ctx.setLineDash([8, 7]); ctx.stroke(); ctx.setLineDash([]);
-            ctx.font = 'bold 19px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            const labelWidth = ctx.measureText(port.sign).width + 24;
-            ctx.fillStyle = '#0f172ae6'; ctx.fillRect(port.x - labelWidth / 2, port.y - 13, labelWidth, 26);
-            ctx.fillStyle = port.color; ctx.fillText(port.sign, port.x, port.y);
+            const labelScale = Math.max(1, 12 / (19 * Math.max(0.01, camera.zoom)));
+            ctx.font = `bold ${19 * labelScale}px Inter, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            const labelWidth = ctx.measureText(port.sign).width + 24 * labelScale;
+            ctx.fillStyle = '#0f172af2'; ctx.fillRect(port.x - labelWidth / 2, port.y - 13 * labelScale, labelWidth, 26 * labelScale);
+            ctx.strokeStyle = port.color; ctx.lineWidth = 2 * labelScale;
+            ctx.strokeRect(port.x - labelWidth / 2, port.y - 13 * labelScale, labelWidth, 26 * labelScale);
+            ctx.fillStyle = '#ffffff'; ctx.fillText(port.sign, port.x, port.y);
             ctx.restore();
         }
 
@@ -3941,8 +3922,14 @@
             const right = Math.min(worldWidth, camera.x + viewW / camera.zoom + 40);
             const bottom = Math.min(worldHeight, camera.y + viewH / camera.zoom + 40);
             const spacing = windy ? 140 : 220;
-            for (let row = Math.floor(top / spacing); row <= Math.ceil(bottom / spacing); row++) {
-                for (let col = Math.floor(left / spacing); col <= Math.ceil(right / spacing); col++) {
+            // Uzak görünümde ekrandaki dalga sayısını sınırla; pikselden küçük
+            // efektler için pahalı kara kontrolü ve çizim işlemlerini atla.
+            const waveStride = Math.max(1, Math.ceil(24 / (spacing * camera.zoom)));
+            const showWaves = (windy ? 65 : 47) * camera.zoom >= 1.5;
+            const firstWaveRow = Math.floor(top / spacing / waveStride) * waveStride;
+            const firstWaveCol = Math.floor(left / spacing / waveStride) * waveStride;
+            for (let row = firstWaveRow; showWaves && row <= Math.ceil(bottom / spacing); row += waveStride) {
+                for (let col = firstWaveCol; col <= Math.ceil(right / spacing); col += waveStride) {
                     const seed = (row * 73 + col * 151) % 97;
                     const x = col * spacing + (row % 2) * 80 + seed;
                     const y = row * spacing + ((col * 29) % 45);
@@ -4076,9 +4063,10 @@
             ctx.fillText('MAZOT', DOCK.x, DOCK.y);
 
             // Liman etiketi
-            ctx.font = 'bold 13px Inter, sans-serif';
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-            ctx.lineWidth = 3;
+            const dockLabelSize = Math.max(13, 14 / Math.max(0.01, camera.zoom));
+            ctx.font = `bold ${dockLabelSize}px Inter, sans-serif`;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+            ctx.lineWidth = dockLabelSize * 0.3;
             ctx.strokeText('TUZLA LİMANI', DOCK.x + 15, DOCK.y - 196);
             ctx.fillStyle = '#0f172a';
             ctx.fillText('TUZLA LİMANI', DOCK.x + 15, DOCK.y - 196);
