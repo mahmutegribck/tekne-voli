@@ -83,11 +83,8 @@
             #joystickKnob { width: 44px; height: 44px; }
             #actionGroup { bottom: max(12px, env(safe-area-inset-bottom)); }
             #actionBtn { padding: 10px 14px; font-size: 12px; }
-            #zoomControls { left: max(8px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 112px); transform: none; padding: 3px; gap: 3px; }
-            #zoomControls button { height: 40px; }
-            #zoomOutBtn, #zoomInBtn { width: 40px; }
-            #zoomFitBtn { padding: 0 6px; font-size: 10px; }
-            #zoomValue { display: none; }
+            #zoomControls { left: max(8px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 112px); transform: none; padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; }
+            #zoomControls > :not(#returnBoatBtn) { display: none; }
         }
     </style>
 </head>
