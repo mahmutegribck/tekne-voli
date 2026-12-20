@@ -76,7 +76,7 @@
             #hudPanel > :first-child > .w-px { display: none; }
             #hudPanel > :first-child > div > div:first-child { font-size: 9px; letter-spacing: 0; line-height: 1.1; }
             #hudPanel > :first-child > div > div:not(:first-child) { font-size: 11px; line-height: 1.2; }
-            #hudPanel > :last-child > div:first-child { width: 76px; height: 76px; }
+            #hudPanel > :last-child > div:first-child { width: clamp(112px, 34vw, 150px); height: clamp(112px, 34vw, 150px); }
             #hudPanel > :last-child > span { font-size: 9px; line-height: 1; }
             #hudPanel > :last-child > button { margin-top: 0; padding: 5px 8px; font-size: 10px; line-height: 1.2; }
             #joystickZone { width: 104px; height: 104px; bottom: max(12px, env(safe-area-inset-bottom)); }
@@ -201,7 +201,7 @@
                 <p>1 deniz mili: <b>100 TL</b> · Kuş uçuşu mesafe 0,1 mile yuvarlanır. Mazot rota boyunca harcanır; iptalde ücret iade edilmez.</p>
                 <div id="fastPortList" class="space-y-2"></div>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-pink-300">Kooperatif</b><br>Balık siparişlerini primli fiyatla teslim et.</div>
-                <p>Limanlar Tuzla koyunun iki kıyısına yayılır. Sonardaki renkli işaretleri takip et ve hizmet almak için su üzerindeki yanaşma alanına gir.</p>
+                <p>Limanlar Tuzla koyunun iki kıyısına yayılır. Haritadaki liman işaretlerini takip et ve hizmet almak için su üzerindeki yanaşma alanına gir.</p>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-cyan-300">Ağcı İskelesi</b><br>Ağ satın al, değiştir ve her ağın boyunu, derinliğini, kalitesini yükselt.</div>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-orange-300">Mazot İskelesi</b><br>Depoyu doldur. Mazot 80 TL/L.</div>
                 <div class="rounded-xl bg-slate-800 p-3"><b class="text-emerald-300">Balık alıcıları</b><br>Batı Kooperatifi batı kıyısında, Balık Hali mazot iskelesinin güneyinde, Doğu Toptancısı koyun kuzeydoğu girişinde.
@@ -2386,7 +2386,7 @@
                 card.quoteBtn.setAttribute('aria-label', lockedQuote
                     ? `${port.name} sabit teklif · ${Math.ceil((expiresAt - now) / 1000)} saniye kaldı`
                     : `${port.name} için fiyat al`);
-                card.routeBtn.textContent = marketTarget === port ? 'İşareti kaldır' : 'Sonarda işaretle';
+                card.routeBtn.textContent = marketTarget === port ? 'İşareti kaldır' : 'Haritada işaretle';
                 const { distance, fee, arrivalRadius } = getFastTravelDetails(port);
                 card.fastBtn.disabled = distance <= arrivalRadius || fuel <= 0 || score < fee || phase !== 'IDLE' || fastTravelPending;
                 card.fastBtn.textContent = distance <= arrivalRadius ? 'Buradasın' : fuel <= 0 ? 'Mazot yok' : score < fee ? `Yetersiz bakiye · ${fee.toLocaleString('tr-TR')} TL` : `Hızlı git · ${fee.toLocaleString('tr-TR')} TL`;
@@ -3727,40 +3727,6 @@
             sctx.moveTo(cx, cy);
             sctx.lineTo(cx + Math.cos(sonarAngle) * r, cy + Math.sin(sonarAngle) * r);
             sctx.stroke();
-
-            // Mazot iskelesi yönü (turuncu işaret)
-            const ddx = DOCK.approachX - boat.x;
-            const ddy = DOCK.approachY - boat.y;
-            const ddist = Math.hypot(ddx, ddy);
-            const clampedD = Math.min(ddist, RADAR_RANGE);
-            if (ddist > 1) {
-                const drx = cx + (ddx / ddist) * (clampedD / RADAR_RANGE) * (r - 3);
-                const dry = cy + (ddy / ddist) * (clampedD / RADAR_RANGE) * (r - 3);
-                sctx.fillStyle = '#fb923c';
-                sctx.beginPath();
-                sctx.rect(drx - 3, dry - 3, 6, 6);
-                sctx.fill();
-            }
-
-            for (const port of SERVICE_PORTS) {
-                const dx = port.x - boat.x;
-                const dy = port.y - boat.y;
-                const distance = Math.hypot(dx, dy);
-                const factor = (r - 9) / Math.max(distance, RADAR_RANGE);
-                const x = cx + dx * factor;
-                const y = cy + dy * factor;
-                sctx.fillStyle = port.color;
-                sctx.beginPath();
-                sctx.arc(x, y, 3.5, 0, Math.PI * 2);
-                sctx.fill();
-                if (port === marketTarget) {
-                    sctx.strokeStyle = '#fff';
-                    sctx.lineWidth = 2;
-                    sctx.beginPath();
-                    sctx.arc(x, y, 7, 0, Math.PI * 2);
-                    sctx.stroke();
-                }
-            }
 
             for (const s of schools) {
                 const members = fishes.filter(f => f.school === s && !f.caught);
