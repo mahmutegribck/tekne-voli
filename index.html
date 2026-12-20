@@ -1358,33 +1358,33 @@
                 name: 'Palamut', unit: 'çift',
                 price: 150,
                 scale: 1.35,
-                bodyColor: '#bfdbfe',
-                finColor: '#1e3a8a',
-                sonarColor: '#93c5fd'
+                bodyColor: '#c6d9e2',
+                finColor: '#456b83',
+                sonarColor: '#83b9d3'
             },
             lufer: {
                 name: 'Lüfer', unit: 'tane',
                 price: 300,
                 scale: 1.55,
-                bodyColor: '#facc15',
-                finColor: '#ca8a04',
-                sonarColor: '#fde047'
+                bodyColor: '#d6e2d7',
+                finColor: '#60877a',
+                sonarColor: '#89c6a5'
             },
             torik: {
                 name: 'Torik', unit: 'çift',
                 price: 1800,
                 scale: 2.35,
-                bodyColor: '#fda4af',
-                finColor: '#881337',
-                sonarColor: '#fb7185'
+                bodyColor: '#afc5d4',
+                finColor: '#304c6b',
+                sonarColor: '#708fbd'
             },
             sardalya: {
                 name: 'Sardalya', unit: 'kasa', price: 200 * KG_PER_CRATE, capacityCost: KG_PER_CRATE, scale: 0.85,
-                bodyColor: '#cbd5e1', finColor: '#64748b', sonarColor: '#e2e8f0'
+                bodyColor: '#e2e4d3', finColor: '#a9ae92', sonarColor: '#d4d7a3'
             },
             hamsi: {
                 name: 'Hamsi', unit: 'kasa', price: 240 * KG_PER_CRATE, capacityCost: KG_PER_CRATE, scale: 0.65,
-                bodyColor: '#94a3b8', finColor: '#475569', sonarColor: '#cbd5e1'
+                bodyColor: '#cbd9dc', finColor: '#879da6', sonarColor: '#b1c9d2'
             }
         };
         const fishCargo = Object.fromEntries(Object.keys(SPECIES_CONFIG).map(species => [species, 0]));
@@ -3816,11 +3816,11 @@
         }
 
         const fishStyles = {
-            palamut: { l: 10, w: 3.7, back: '#315d7a', side: '#b5d0dc', fin: '#436779', stripes: true },
-            torik: { l: 11, w: 4.3, back: '#264d68', side: '#a8c5d2', fin: '#385a6b', stripes: true },
-            lufer: { l: 9, w: 3.4, back: '#376e83', side: '#c2d9df', fin: '#648a96' },
-            sardalya: { l: 8, w: 2.7, back: '#487b84', side: '#d1e0dd', fin: '#91aaa8', spots: true },
-            hamsi: { l: 8.5, w: 1.9, back: '#355f78', side: '#c6d6d9', fin: '#859fa6' }
+            palamut: { l: 10, w: 3.7, back: '#487b9b', side: '#c6d9e2', fin: '#456b83', stripes: true },
+            torik: { l: 11, w: 4.3, back: '#263e62', side: '#afc5d4', fin: '#304c6b', stripes: true },
+            lufer: { l: 9, w: 3.4, back: '#418071', side: '#d6e2d7', fin: '#60877a' },
+            sardalya: { l: 8, w: 2.7, back: '#718b71', side: '#e2e4d3', fin: '#a9ae92', spots: true },
+            hamsi: { l: 8.5, w: 1.9, back: '#496b82', side: '#cbd9dc', fin: '#879da6' }
         };
 
         function drawFish(ctx, typeKey) {
@@ -4230,33 +4230,6 @@
                 drawFish(ctx, f.typeKey);
                 ctx.restore();
             }
-
-            // Etiketler ekran boyutunda kalır; yakın sürülerde üst üste binmez.
-            ctx.save();
-            const labelZoom = Math.max(0.01, camera.zoom);
-            ctx.font = `600 ${12 / labelZoom}px Inter, sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.lineJoin = 'round';
-            ctx.lineWidth = 3 / labelZoom;
-            ctx.strokeStyle = 'rgba(8, 35, 50, 0.85)';
-            ctx.fillStyle = '#e6f4f7';
-            const placedLabels = [];
-            for (const school of schools) {
-                const name = SPECIES_CONFIG[school.species]?.name;
-                if (!name || school.totalPairs < 1) continue;
-                const x = school.x;
-                const y = school.y - school.spreadRadius - 10 / labelZoom;
-                const sx = (x - camera.x) * camera.zoom;
-                const sy = (y - camera.y) * camera.zoom;
-                const width = ctx.measureText(name).width * camera.zoom;
-                if (sx < -width || sx > viewW + width || sy < 8 || sy > viewH - 8) continue;
-                if (placedLabels.some(label => Math.abs(label.x - sx) < (label.width + width) / 2 + 10 && Math.abs(label.y - sy) < 18)) continue;
-                placedLabels.push({ x: sx, y: sy, width });
-                ctx.strokeText(name, x, y);
-                ctx.fillText(name, x, y);
-            }
-            ctx.restore();
 
             if (autopilotTarget && voyageRoute.length) {
                 ctx.save(); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3 / camera.zoom;
