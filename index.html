@@ -518,7 +518,7 @@
             y: 9526 * VECTOR_SCALE,
             approachX: 9594 * VECTOR_SCALE,
             approachY: 9495 * VECTOR_SCALE,
-            width: 170, height: 52, refuelRadius: 145
+            width: 200, height: 66, refuelRadius: 145
         };
         const PORT_RADIUS = 110;
 
@@ -3879,12 +3879,16 @@
         // Her tesis kıyı yönüne göre döner; servis alanı ve yanaşma koordinatları değişmez.
         function drawServicePort(port) {
             const angle = Math.atan2(port.y - port.shoreY, port.x - port.shoreX);
-            const length = Math.hypot(port.x - port.shoreX, port.y - port.shoreY);
+            const distance = Math.hypot(port.x - port.shoreX, port.y - port.shoreY);
+            const length = distance ? distance / 1.25 : 90;
             ctx.save();
             ctx.translate(port.shoreX, port.shoreY);
             ctx.rotate(angle);
+            ctx.scale(1.25, 1.25);
 
             // İskele ve bağlama babaları.
+            ctx.fillStyle = 'rgba(12, 29, 38, 0.32)';
+            ctx.fillRect(-5, -18, length * 0.72 + 22, 48);
             ctx.fillStyle = '#3f3028';
             ctx.fillRect(-8, -21, length * 0.72 + 16, 42);
             ctx.fillStyle = '#b98b5e';
@@ -3898,12 +3902,23 @@
             for (const x of [10, length * 0.6]) {
                 ctx.beginPath(); ctx.arc(x, -14, 3, 0, Math.PI * 2); ctx.arc(x, 14, 3, 0, Math.PI * 2); ctx.fill();
             }
+            // Kauçuk usturmaçalar ve iskele kenarındaki güvenlik şeridi.
+            ctx.fillStyle = '#222e32';
+            for (let x = 18; x < length * 0.72; x += 24) {
+                for (const side of [-1, 1]) {
+                    ctx.beginPath(); ctx.ellipse(x, side * 22, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+            ctx.strokeStyle = '#ead59a'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(length * 0.72, -11); ctx.moveTo(0, 11); ctx.lineTo(length * 0.72, 11); ctx.stroke();
 
             // Kıyıdaki bina, her limanın faaliyetini yansıtan bir çatıya sahiptir.
             const building = (roof, wall, width = 70) => {
                 ctx.fillStyle = '#253442'; ctx.fillRect(-36, -width / 2 - 3, 55, width + 6);
                 ctx.fillStyle = wall; ctx.fillRect(-32, -width / 2, 48, width);
                 ctx.fillStyle = roof; ctx.fillRect(-35, -width / 2, 30, width);
+                ctx.strokeStyle = 'rgba(33, 48, 53, 0.35)'; ctx.lineWidth = 1;
+                for (let y = -width / 2 + 7; y < width / 2; y += 9) { ctx.beginPath(); ctx.moveTo(-35, y); ctx.lineTo(-5, y); ctx.stroke(); }
                 ctx.fillStyle = '#e8f4f3';
                 for (let y = -width / 2 + 8; y < width / 2 - 4; y += 18) ctx.fillRect(2, y, 8, 8);
             };
@@ -3915,7 +3930,12 @@
             const circle = (x, y, radius, color) => {
                 ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
             };
-            if (port.id === 'west') {
+            if (port.type === 'market' && !distance) {
+                building('#ba6340', '#e9ddc8', 66);
+                for (let i = 0; i < 3; i++) crate(22 + i * 17, -28, '#bd965f');
+                ctx.fillStyle = '#e4e5df'; ctx.fillRect(34, 20, 32, 13);
+                ctx.fillStyle = '#d77b3b'; ctx.fillRect(38, 23, 9, 7); ctx.fillRect(51, 23, 9, 7);
+            } else if (port.id === 'west') {
                 building('#b45336', '#f1dfbb', 66);
                 for (let i = 0; i < 3; i++) crate(24 + i * 17, -28, '#d69c49');
                 ctx.fillStyle = '#facc15'; ctx.fillRect(28, 20, 35, 5);
@@ -4107,16 +4127,17 @@
             // Taş mendirek (koyu kuzeyden ve batıdan koruyan L şeklinde dalgakıran)
             ctx.lineJoin = 'round';
             ctx.lineCap = 'round';
-            ctx.strokeStyle = '#64748b';
-            ctx.lineWidth = 26;
+            ctx.strokeStyle = '#626d70';
+            ctx.lineWidth = 32;
             ctx.beginPath();
             ctx.moveTo(DOCK.x + 175, DOCK.y - 165);
             ctx.lineTo(DOCK.x - 10, DOCK.y - 175);
             ctx.lineTo(DOCK.x - 95, DOCK.y - 115);
             ctx.stroke();
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 14;
+            ctx.strokeStyle = '#a9ada6';
+            ctx.lineWidth = 20;
             ctx.stroke();
+            ctx.strokeStyle = '#d3d2c4'; ctx.lineWidth = 2; ctx.setLineDash([8, 7]); ctx.stroke(); ctx.setLineDash([]);
 
             // Güney küçük koruma mendireği
             ctx.strokeStyle = '#64748b';
@@ -4140,9 +4161,9 @@
             ctx.fill();
 
             // Kıyıya bağlanan ahşap ana iskele
-            ctx.fillStyle = '#78350f';
+            ctx.fillStyle = '#66503c';
             ctx.fillRect(DOCK.x - DOCK.width / 2, DOCK.y - DOCK.height / 2, DOCK.width + 65, DOCK.height);
-            ctx.strokeStyle = '#92400e';
+            ctx.strokeStyle = '#92795c';
             ctx.lineWidth = 2;
             for (let px = DOCK.x - DOCK.width / 2 + 12; px < DOCK.x + DOCK.width / 2 + 60; px += 14) {
                 ctx.beginPath();
@@ -4158,11 +4179,18 @@
                 ctx.arc(bx, DOCK.y + DOCK.height / 2 - 6, 4.5, 0, Math.PI * 2);
                 ctx.fill();
             }
+            ctx.fillStyle = '#253136';
+            for (let x = DOCK.x - 70; x <= DOCK.x + 125; x += 32) {
+                for (const side of [-1, 1]) {
+                    ctx.beginPath(); ctx.ellipse(x, DOCK.y + side * (DOCK.height / 2 + 2), 6, 4, 0, 0, Math.PI * 2); ctx.fill();
+                }
+            }
 
             // Mazot ikmal kulübesi
-            ctx.fillStyle = '#ea580c';
+            ctx.fillStyle = '#28383c'; ctx.fillRect(DOCK.x - 40, DOCK.y - 20, 80, 40);
+            ctx.fillStyle = '#b65f38';
             ctx.fillRect(DOCK.x - 38, DOCK.y - 18, 76, 36);
-            ctx.strokeStyle = '#ffedd5';
+            ctx.strokeStyle = '#e5d6bb';
             ctx.lineWidth = 2;
             ctx.strokeRect(DOCK.x - 38, DOCK.y - 18, 76, 36);
             ctx.fillStyle = '#ffffff';
@@ -4302,7 +4330,7 @@
             ctx.save();
             ctx.translate(boat.x, boat.y);
             ctx.rotate(boat.angle);
-            ctx.scale(1.45, 1.45);
+            ctx.scale(1.65, 1.65);
             drawFishingBoat(ctx, boatLengthMeters);
             ctx.restore();
 
