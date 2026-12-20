@@ -334,6 +334,7 @@
             ⛽ DEPOYU FULLE
         </button>
         <button id="portShopBtn" type="button" class="hidden px-4 py-2.5 rounded-2xl bg-slate-900 border-2 border-sky-300 text-sky-100 font-extrabold text-xs sm:text-sm shadow-2xl active:scale-95"></button>
+        <div id="netRemaining" class="hidden rounded-xl border border-amber-300/70 bg-slate-950/90 px-3 py-2 text-xs sm:text-sm font-bold text-amber-100 shadow-xl"></div>
         <button id="actionBtn" type="button" aria-keyshortcuts="Space" class="px-6 py-4 rounded-2xl font-extrabold text-sm sm:text-base tracking-wide shadow-2xl border-2 transition-all active:scale-95 bg-gradient-to-br from-emerald-500 to-teal-600 border-emerald-200 text-white">
             AĞ AT
         </button>
@@ -407,6 +408,7 @@
         const depthVal = document.getElementById('depthVal');
         const fuelVal = document.getElementById('fuelVal');
         const actionBtn = document.getElementById('actionBtn');
+        const netRemaining = document.getElementById('netRemaining');
         const refuelBtn = document.getElementById('refuelBtn');
         const rescueBtn = document.getElementById('rescueBtn');
 
@@ -3168,6 +3170,12 @@
             fuelVal.className = fuel <= fuelCapacity * 0.2
                 ? 'text-sm sm:text-base font-extrabold text-rose-400 leading-tight'
                 : 'text-sm sm:text-base font-extrabold text-orange-200 leading-tight';
+            netRemaining.classList.toggle('hidden', phase !== 'DEPLOYING');
+            if (phase === 'DEPLOYING') {
+                const remainingKulac = Math.ceil(Math.max(0, net.maxLength - net.currentLength) / PIXELS_PER_KULAC);
+                const remainingText = `Ağ kaldı: ${remainingKulac.toLocaleString('tr-TR')} kulaç`;
+                if (netRemaining.textContent !== remainingText) netRemaining.textContent = remainingText;
+            }
 
             rescueBtn.classList.toggle('hidden', !(gameState === 'PLAYING' && fuel <= 0 && !isTowing));
 
