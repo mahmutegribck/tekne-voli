@@ -38,6 +38,24 @@
         #joystickZone {
             touch-action: none;
         }
+        .game-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: #4c9ba5 #172f40;
+            overscroll-behavior: contain;
+        }
+        .game-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+        .game-scroll::-webkit-scrollbar-track {
+            background: #172f40;
+            border: 3px solid #0f172a;
+            border-radius: 999px;
+            margin-block: 18px;
+        }
+        .game-scroll::-webkit-scrollbar-thumb {
+            background: #4c9ba5;
+            border: 3px solid #0f172a;
+            border-radius: 999px;
+        }
+        .game-scroll::-webkit-scrollbar-thumb:hover { background: #76c7cd; }
         .mobile-hud-toggle { display: none; }
         @media (max-width: 639px), (max-height: 500px) {
             #hudStats > div:not(.hud-essential):not(.w-px) { display: none; }
@@ -160,7 +178,7 @@
     </div>
 
     <div id="fishGuideModal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="fishGuideTitle">
-        <div class="w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-3xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+        <div class="game-scroll w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-3xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
             <div class="mb-2 flex items-center justify-between gap-4">
                 <h2 id="fishGuideTitle" class="text-lg font-extrabold text-sky-200">Balık rehberi</h2>
                 <button id="closeFishGuideBtn" type="button" class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200">Kapat</button>
@@ -172,7 +190,7 @@
 
     <!-- Geliştirme Dükkanı Modalı -->
     <div id="shopModal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
-        <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="game-scroll w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-4">
                 <h2 id="shopTitle" class="text-lg font-extrabold text-amber-300">Limanlar</h2>
                 <div class="flex items-center gap-2">
@@ -223,7 +241,7 @@
             </section>
             <section id="marketBoard" class="hidden space-y-4 text-xs text-slate-300" aria-label="Balık teklifleri">
                 <p id="marketCycle" class="rounded-xl bg-slate-800/80 px-3 py-2 leading-relaxed text-slate-200"></p>
-                <p class="leading-relaxed text-slate-400">Alıcıları ambarındaki balıkların toplam değerine göre karşılaştır. Fiyat alarak birim fiyatları 5 dakika sabitleyebilirsin; satışta geçerli sabit teklif ile güncel fiyattan yüksek olanı uygulanır.</p>
+                <p class="leading-relaxed text-slate-400">Alıcıları karşılaştır, fiyatı 5 dakika sabitle veya bir alıcıya git. Satışta sabit ve güncel fiyatın yüksek olanı kullanılır. Hızlı gidiş ücretlidir ve mazot harcar.</p>
                 <div id="marketOffers" class="space-y-3"></div>
                 <button id="returnToMarketBtn" type="button" class="hidden w-full rounded-xl bg-emerald-300 px-3 py-2.5 font-bold text-slate-950"></button>
             </section>
@@ -2316,6 +2334,7 @@
             };
         }
 
+        let fastTravelPending = false;
         const marketCards = MARKET_PORTS.map(port => {
             const card = document.createElement('article');
             card.className = 'space-y-3 rounded-xl border border-slate-700 bg-slate-800/80 p-3';
@@ -2338,15 +2357,17 @@
                     <p class="mt-2 text-slate-400" data-price-type></p>
                     <div class="mt-1 divide-y divide-slate-700" data-prices></div>
                 </details>
+                <button type="button" class="w-full rounded-lg bg-emerald-300 px-2 py-2 font-bold text-slate-950 disabled:bg-slate-700 disabled:text-slate-300" data-quote>Fiyatı 5 dk sabitle</button>
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="button" class="rounded-lg bg-emerald-300 px-2 py-2 font-bold text-slate-950 disabled:bg-slate-700 disabled:text-slate-300" data-quote>Fiyat al</button>
                     <button type="button" class="rounded-lg border border-slate-500 px-2 py-2 font-bold text-slate-100" data-route></button>
+                    <button type="button" class="rounded-lg bg-sky-300 px-2 py-2 font-bold text-slate-950 disabled:bg-slate-700 disabled:text-slate-400" data-fast></button>
                 </div>`;
             const title = card.querySelector('h3');
             title.textContent = port.name;
             title.style.color = port.color;
             const quoteBtn = card.querySelector('[data-quote]');
             const routeBtn = card.querySelector('[data-route]');
+            const fastBtn = card.querySelector('[data-fast]');
             quoteBtn.addEventListener('click', () => {
                 const now = Date.now();
                 if (getMarketOffer(port, now).lockedQuote) return;
@@ -2361,9 +2382,10 @@
                 if (marketTarget) closePortShop();
                 else renderMarketBoard(Date.now());
             });
+            fastBtn.addEventListener('click', () => startFastVoyage(port));
             marketOffers.append(card);
             return {
-                port, card, quoteBtn, routeBtn,
+                port, card, quoteBtn, routeBtn, fastBtn,
                 total: card.querySelector('[data-total]'),
                 best: card.querySelector('[data-best]'),
                 prices: card.querySelector('[data-prices]'),
@@ -2384,7 +2406,7 @@
                 const best = quote.total > 0 && quote.total === bestTotal;
                 card.card.classList.toggle('border-emerald-400', best);
                 card.card.classList.toggle('border-slate-700', !best);
-                card.total.textContent = quote.total ? `${quote.total.toLocaleString('tr-TR')} TL` : '—';
+                card.total.textContent = quote.total ? `${quote.total.toLocaleString('tr-TR')} TL` : 'Ambar boş';
                 card.best.textContent = best ? 'En yüksek teklif' : '';
                 card.priceType.textContent = `${quote === liveQuote ? 'Güncel' : 'Sabit'} birim fiyatlar`;
                 const rates = quote.rows.map(({ name, unit, basePrice }) =>
@@ -2394,18 +2416,22 @@
                     ? `Avantajlı alım · ${formatMarketTime(promotionEnd - now)} kaldı` : '';
                 const trip = getMarketTrip(port);
                 card.trip.textContent = trip.seconds
-                    ? `Doğrudan yol tahmini ${trip.seconds} sn · ${trip.liters} L${trip.liters > fuel ? ' · Mazot az' : ''}`
+                    ? `Normal yol: ~${trip.seconds} sn · ~${trip.liters} L${trip.liters > fuel ? ' · Mazot az' : ''}`
                     : 'Yanaşma alanındasın';
                 const lockText = lockedQuote
                     ? `Fiyat sabitlendi${lockedQuote.total ? ` · ${lockedQuote.total.toLocaleString('tr-TR')} TL` : ''}`
                     : expiresAt ? 'Teklifin süresi doldu' : '';
                 if (card.lock.textContent !== lockText) card.lock.textContent = lockText;
                 card.quoteBtn.disabled = Boolean(lockedQuote);
-                card.quoteBtn.textContent = lockedQuote ? `Sabit · ${formatMarketTime(expiresAt - now)}` : 'Fiyat al';
+                card.quoteBtn.textContent = lockedQuote ? `Fiyat sabit · ${formatMarketTime(expiresAt - now)}` : 'Fiyatı 5 dk sabitle';
                 card.quoteBtn.setAttribute('aria-label', lockedQuote
                     ? `${port.name} sabit teklif · ${Math.ceil((expiresAt - now) / 1000)} saniye kaldı`
                     : `${port.name} için fiyat al`);
                 card.routeBtn.textContent = marketTarget === port ? 'İşareti kaldır' : 'Sonarda işaretle';
+                const { distance, fee, arrivalRadius } = getFastTravelDetails(port);
+                card.fastBtn.disabled = distance <= arrivalRadius || fuel <= 0 || score < fee || phase !== 'IDLE' || fastTravelPending;
+                card.fastBtn.textContent = distance <= arrivalRadius ? 'Buradasın' : fuel <= 0 ? 'Mazot yok' : score < fee ? `Yetersiz bakiye · ${fee.toLocaleString('tr-TR')} TL` : `Hızlı git · ${fee.toLocaleString('tr-TR')} TL`;
+                card.fastBtn.setAttribute('aria-label', `${port.name}: ${card.fastBtn.textContent}`);
             }
             const dock = getServicePort();
             returnToMarketBtn.classList.toggle('hidden', dock?.type !== 'market');
@@ -2601,14 +2627,46 @@
             }
         }
 
+        function getFastTravelDetails(port) {
+            const distance = Math.hypot(boat.x - port.x, boat.y - port.y);
+            const miles = Math.ceil(distance / FAST_TRAVEL_UNITS_PER_MILE * 10) / 10;
+            return { distance, miles, fee: Math.round(miles * FAST_TRAVEL_PRICE_PER_MILE), arrivalRadius: port.type ? PORT_RADIUS : DOCK.refuelRadius };
+        }
+
+        async function startFastVoyage(port) {
+            const { distance, fee, arrivalRadius } = getFastTravelDetails(port);
+            if (fastTravelPending || distance <= arrivalRadius || score < fee || fuel <= 0 || phase !== 'IDLE') return;
+            fastTravelPending = true;
+            try {
+                closePortShop();
+                addFloatingText(boat.x, boat.y - 35, 'Rota hesaplanıyor...', '#7dd3fc');
+                if (!await planVoyage(port, true)) return;
+                if (score < fee || fuel <= 0) { cancelVoyage('Hızlı gidiş başlatılamadı'); return; }
+                let length = 0, previous = boat;
+                for (const point of voyageRoute) { length += Math.hypot(point.x - previous.x, point.y - previous.y); previous = point; }
+                fastVoyage = { name: port.name, speed: Math.max(boat.maxSpeed * 4, length / 9) };
+                score -= fee;
+                voyageSpeedBtn.classList.add('hidden');
+                const points = [boat, ...voyageRoute];
+                const xs = points.map(point => point.x), ys = points.map(point => point.y);
+                const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
+                setZoom(Math.min(viewW * 0.7 / Math.max(500, right - left), viewH * 0.6 / Math.max(500, bottom - top), 0.5));
+                cameraFollow = false;
+                camera.x = (left + right) / 2 - viewW / camera.zoom / 2;
+                camera.y = (top + bottom) / 2 - viewH / camera.zoom / 2;
+                clampCamera();
+                updateHud(); saveGameProgress(); updateVoyageInfo();
+            } finally {
+                fastTravelPending = false;
+            }
+        }
+
         function renderFastPorts() {
             const list = document.getElementById('fastPortList');
             list.replaceChildren();
             const ports = [...SERVICE_PORTS, { name: 'Tuzla Limanı (Mazot)', x: DOCK.approachX, y: DOCK.approachY }];
             for (const port of ports) {
-                const distance = Math.hypot(boat.x - port.x, boat.y - port.y);
-                const miles = Math.ceil(distance / FAST_TRAVEL_UNITS_PER_MILE * 10) / 10;
-                const fee = Math.round(miles * FAST_TRAVEL_PRICE_PER_MILE);
+                const { distance, miles, fee, arrivalRadius } = getFastTravelDetails(port);
                 const row = document.createElement('div');
                 row.className = 'flex items-center justify-between gap-2 rounded-xl bg-slate-800 p-3';
                 const label = document.createElement('span');
@@ -2616,29 +2674,9 @@
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'shrink-0 rounded-lg bg-sky-300 px-3 py-2 font-bold text-slate-950 disabled:bg-slate-700 disabled:text-slate-400';
-                const arrivalRadius = port.type ? PORT_RADIUS : DOCK.refuelRadius;
                 button.textContent = distance <= arrivalRadius ? 'Buradasın' : fuel <= 0 ? 'Mazot yok' : score < fee ? 'Bakiye yetersiz' : 'Hızlı git';
                 button.disabled = distance <= arrivalRadius || fuel <= 0 || score < fee || phase !== 'IDLE';
-                button.addEventListener('click', async () => {
-                    if (score < fee || fuel <= 0 || phase !== 'IDLE') return;
-                    closePortShop();
-                    addFloatingText(boat.x, boat.y - 35, 'Rota hesaplanıyor...', '#7dd3fc');
-                    if (!await planVoyage(port, true)) return;
-                    let length = 0, previous = boat;
-                    for (const point of voyageRoute) { length += Math.hypot(point.x - previous.x, point.y - previous.y); previous = point; }
-                    fastVoyage = { name: port.name, speed: Math.max(boat.maxSpeed * 4, length / 9) };
-                    score -= fee;
-                    voyageSpeedBtn.classList.add('hidden');
-                    const points = [boat, ...voyageRoute];
-                    const xs = points.map(point => point.x), ys = points.map(point => point.y);
-                    const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
-                    setZoom(Math.min(viewW * 0.7 / Math.max(500, right - left), viewH * 0.6 / Math.max(500, bottom - top), 0.5));
-                    cameraFollow = false;
-                    camera.x = (left + right) / 2 - viewW / camera.zoom / 2;
-                    camera.y = (top + bottom) / 2 - viewH / camera.zoom / 2;
-                    clampCamera();
-                    updateHud(); saveGameProgress(); updateVoyageInfo();
-                });
+                button.addEventListener('click', () => startFastVoyage(port));
                 row.append(label, button);
                 list.append(row);
             }
