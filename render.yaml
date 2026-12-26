@@ -1,0 +1,23 @@
+# Render test sunucusu. Kurulum: docs/dagitim.md
+services:
+  - type: web
+    name: tekne-voli-test
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: preprod
+    # GitHub Actions'taki lint ve testler geçmeden yayınlanmaz.
+    autoDeployTrigger: checksPass
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.cjs
+    healthCheckPath: /health
+    # Odalar bellekte olduğundan tek sunucu çalışmalıdır.
+    numInstances: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Neon bağlantı adresi. Gizlidir; Render panelinde girilir.
+      - key: DATABASE_URL
+        sync: false

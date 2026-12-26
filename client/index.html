@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#082f49">
+    <link vite-ignore rel="manifest" href="game.webmanifest">
+    <title>Marmara Voli Avı</title>
+    <link rel="stylesheet" href="styles/game.css">
+    <link vite-ignore rel="stylesheet" href="assets/css/app.css">
+</head>
+<body class="relative w-full h-full overflow-hidden">
+
+    <div id="gameView" inert>
+    <!-- Oyun Tuvali -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Üst HUD Paneli -->
+    <div id="hudPanel" class="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-3 z-20">
+        <div id="hudStatus">
+        <div id="hudStats" class="bg-slate-900/90 border border-slate-500/60 rounded-2xl px-5 py-3 shadow-2xl">
+            <div class="hud-essential">
+                <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-amber-300">Bakiye</div>
+                <div id="scoreVal" class="text-base sm:text-xl font-extrabold leading-tight text-white">0 TL</div>
+            </div>
+            <div class="hud-essential">
+                <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-orange-300">Mazot</div>
+                <div id="fuelVal" class="text-base sm:text-xl font-extrabold leading-tight text-orange-200">100 / 100 L</div>
+            </div>
+            <div class="hud-essential">
+                <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-amber-300">Ambar</div>
+                <div id="cargoHud" class="text-base sm:text-xl font-extrabold leading-tight text-amber-200">0 kg</div>
+            </div>
+            <div class="hud-essential">
+                <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-teal-300">Gövde</div>
+                <div id="hullVal" class="text-base sm:text-xl font-extrabold leading-tight text-teal-100">%100</div>
+            </div>
+            <div class="hud-essential" title="1 knot = saatte 1 deniz mili">
+                <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-sky-300">Hız</div>
+                <div id="speedVal" class="text-base sm:text-xl font-extrabold leading-tight text-sky-100">0,0 knot</div>
+                <div id="windVal" class="text-[11px] font-bold text-sky-200"></div>
+                <div id="loadHud" class="text-[11px] font-bold text-amber-200" title="Ambardaki yükün azami hıza etkisi"></div>
+            </div>
+            <div class="hud-essential">
+                <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-cyan-300">Derinlik</div>
+                <div id="depthVal" class="text-base sm:text-xl font-extrabold leading-tight text-cyan-200">0 kulaç</div>
+            </div>
+            <div class="hud-essential">
+                <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-sky-300">Saat</div>
+                <div id="clockVal" class="text-base sm:text-xl font-extrabold leading-tight text-sky-100">00:00</div>
+                <div id="nextWeatherHud" class="text-[11px] font-bold text-sky-200"></div>
+            </div>
+            <button id="hudStatsToggle" type="button" class="hud-toggle" aria-expanded="false" aria-controls="hudStats">Detaylar ▾</button>
+            <div>
+                <div class="text-[10px] text-teal-300 font-semibold uppercase tracking-wider">Aktif ağ</div>
+                <div id="activeNetVal" class="text-sm font-extrabold text-teal-100 leading-tight">Yok</div>
+                <div id="catchLimitHud" class="text-[10px] text-slate-300"></div>
+            </div>
+            <div>
+                <div class="text-[10px] text-sky-300 font-semibold uppercase tracking-wider">Buz</div>
+                <div id="iceHud" class="text-sm font-extrabold text-white">Yok</div>
+            </div>
+            <div class="hidden">
+                <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-teal-300">Palamut</div>
+                <div id="fishCountVal" class="text-base sm:text-xl font-extrabold leading-tight text-white">0 çift</div>
+            </div>
+            <div class="hidden">
+                <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-yellow-300">Lüfer</div>
+                <div id="luferCountVal" class="text-base sm:text-xl font-extrabold leading-tight text-yellow-200">0 tane</div>
+            </div>
+            <div class="hidden">
+                <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-rose-300">Torik</div>
+                <div id="torikCountVal" class="text-base sm:text-xl font-extrabold leading-tight text-rose-200">0 çift</div>
+            </div>
+            <div class="hidden">
+                <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-300">Sardalya</div>
+                <div id="sardalyaCountVal" class="text-base sm:text-xl font-extrabold leading-tight text-slate-100">0 kasa</div>
+            </div>
+            <div class="hidden">
+                <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-sky-300">Hamsi</div>
+                <div id="hamsiCountVal" class="text-base sm:text-xl font-extrabold leading-tight text-sky-100">0 kasa</div>
+            </div>
+            <div class="hud-weather">
+                <div class="text-[10px] text-sky-300 font-semibold uppercase tracking-wider">Hava durumu</div>
+                <div id="calendarHud" class="text-xs font-bold text-sky-100"></div>
+                <div id="weatherHud" class="text-sm font-extrabold text-white" aria-live="polite"></div>
+                <div id="weatherEffects" class="text-xs text-sky-200"></div>
+                <div id="forecastHud" class="text-xs text-sky-200"></div>
+                <div id="windHud" class="text-xs text-sky-200"></div>
+                <div id="moonHud" class="text-xs text-sky-200"></div>
+                <div id="currentHud" class="text-xs text-sky-200"></div>
+            </div>
+            <div id="fishingHud" class="hud-fishing">
+                <div class="text-[10px] text-amber-300 font-semibold uppercase tracking-wider">Av</div>
+                <div id="activeFishHud" class="text-xs text-amber-300"></div>
+                <div id="migrationHud" class="text-xs text-amber-300"></div>
+                <div id="reefBanHud" class="text-xs text-rose-300" aria-live="polite"></div>
+            </div>
+        </div>
+        <button id="goalHud" type="button" class="hidden"><span id="goalHudText"></span><i id="goalHudBar" aria-hidden="true"></i></button>
+        <button id="captainHud" type="button" class="hidden" title="Kaptan ekranını aç"><span id="captainHudText"></span><i id="captainHudBar" class="captain-bar" aria-hidden="true"></i></button>
+        <button id="orderHud" type="button" class="hidden" title="Siparişleri aç"><span id="orderHudText"></span><span id="orderHudTime"></span></button>
+        <button id="distressHud" type="button" class="hidden" title="Rota çiz"><span id="distressHudText"></span><span id="distressHudTime"></span></button>
+        <div id="voyagePanel" class="hidden pointer-events-auto rounded-xl bg-slate-900/90 border border-sky-400/40 p-2 text-center text-xs text-white">
+            <div id="voyageInfo"></div><div class="mt-1 flex justify-center gap-2"><button id="voyageSpeed" class="rounded bg-sky-700 px-3 py-1">Hız: 1×</button><button id="voyageCancel" class="rounded bg-rose-700 px-3 py-1">Rotayı iptal et</button></div>
+        </div>
+        <div id="roomHud" class="hidden pointer-events-auto flex flex-wrap items-center gap-2 rounded-lg bg-slate-900/90 px-2 py-1 text-xs text-white">
+            <span id="roomCodeBox">Oda <strong id="roomLabel" class="select-all text-cyan-200"></strong></span>
+            <span id="roomStatus" role="status"></span>
+            <button id="crewToggle" type="button" class="hidden rounded bg-slate-700 px-2 py-1" aria-expanded="false" aria-controls="crewPanel">Ekip ▾</button>
+            <button id="leaveRoomBtn" type="button" class="rounded bg-slate-700 px-2 py-1">Çık</button>
+        </div>
+        <div id="crewPanel" class="hidden">
+            <button id="inviteBtn" type="button">🔗 Davet et</button>
+            <div id="crewSignals" role="group" aria-label="Odaya işaret gönder"></div>
+            <h3>Bu girişte tutulan balık</h3>
+            <ol id="crewList"></ol>
+        </div>
+        <div id="marketNotices" class="space-y-1 text-[11px]">
+            <button id="marketAlert" type="button" class="hidden pointer-events-auto w-full rounded-xl border border-amber-400/70 bg-slate-950/95 px-3 py-2 text-left font-semibold text-amber-100 shadow-xl">
+                <span id="marketAlertText" role="status"></span>
+                <span id="marketAlertAction" class="block text-amber-300">Teklifleri aç →</span>
+            </button>
+        </div>
+        </div>
+
+        <!-- Sağ Üst Sonar -->
+        <div id="sonarPanel" class="relative flex shrink-0 flex-col items-end gap-1.5">
+            <div class="relative w-40 h-40 sm:w-48 sm:h-48 lg:w-56 lg:h-56 rounded-full border-2 border-emerald-400/80 bg-slate-950/85 shadow-2xl overflow-hidden">
+                <canvas id="sonarCanvas" width="224" height="224" class="w-full h-full"></canvas>
+            </div>
+            <span id="sonarLabel" class="text-xs font-bold tracking-widest text-emerald-300/95 uppercase pr-1">Sonar · 1,6 mil</span>
+            <span id="sonarTarget" class="hidden text-xs font-bold text-emerald-300/95"></span>
+            <div id="hudActions">
+                <button id="shopToggleBtn" type="button">⚓ Limanlar</button>
+                <button id="hudMenuToggle" type="button" class="hud-toggle" aria-expanded="false" aria-controls="hudMenu">Menü ▾</button>
+            </div>
+            <!-- Yeni düğmeler ilgili gruba eklenir; sonar altında yalnızca Limanlar ve Menü durur. -->
+            <div id="hudMenu">
+                <div role="group" aria-label="Ticaret">
+                    <button id="marketToggleBtn" type="button"><span aria-hidden="true">💰</span>Balık fiyatları</button>
+                    <button id="ordersBtn" type="button"><span aria-hidden="true">📦</span>Siparişler</button>
+                    <button id="auctionBtn" type="button"><span aria-hidden="true">🔨</span>Mezat</button>
+                    <button id="callIceBtn" type="button"><span aria-hidden="true">🧊</span>Buz çağır</button>
+                </div>
+                <div role="group" aria-label="Bilgi">
+                    <button id="captainBtn" type="button"><span aria-hidden="true">⚓</span>Kaptan ve görevler</button>
+                    <button id="fishGuideBtn" type="button"><span aria-hidden="true">📖</span>Rehber ve defter</button>
+                </div>
+                <div role="group" aria-label="Oyun">
+                    <button id="gameSettingsBtn" type="button"><span aria-hidden="true">⚙️</span>Ayarlar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="fishGuideModal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="fishGuideTitle">
+        <div class="game-scroll w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-3xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+            <div class="mb-2 flex items-center justify-between gap-4">
+                <h2 id="fishGuideTitle" class="text-lg font-extrabold text-sky-200">Rehber ve defter</h2>
+                <button id="closeFishGuideBtn" type="button" class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200">Kapat</button>
+            </div>
+            <nav id="guideTabs" class="yard-tabs mb-3" aria-label="Rehber bölümleri">
+                <button type="button" data-guide-tab="guide" aria-pressed="true">Balık rehberi</button>
+                <button type="button" data-guide-tab="moon" aria-pressed="false">Ay takvimi</button>
+                <button type="button" data-guide-tab="log" aria-pressed="false">Av defteri</button>
+            </nav>
+            <section data-guide-panel="guide">
+                <p class="mb-2 text-xs text-slate-400">Hareketli saatinde balık yüzeye yaklaşır, tekneyi geç fark eder ve sonarda halka yayar. Göç ayında türün sürüleri yazan bölgede toplanır; haritayı uzaklaştırınca akınların yeri görünür.</p>
+                <p class="mb-2 text-xs text-slate-400">Kel taşların çevresinde lüfer boldur, ama halkada kalan her taş ağı yırtar. Kaliteli ağ daha az yırtılır.</p>
+                <p class="mb-2 text-xs text-slate-400">Odada ortak ağ: iki tekne ağını yan yana başlatır, sürünün iki yanından dolaşıp buluşur. Balık paylaşılır, tek av sınırı %50 artar.</p>
+                <div id="fishGuideList" class="space-y-2"></div>
+            </section>
+            <section data-guide-panel="moon" class="text-slate-300" hidden>
+                <p class="mb-2 text-xs text-slate-400">Karanlık gecede fenersiz tekne balığa daha çok sokulur ve yakamoz parlar. Ay ışığında etrafı görürsün ama balık seni erken fark eder. Bulut ay ışığını keser.</p>
+                <ul id="moonNights" class="log-list"></ul>
+            </section>
+            <section data-guide-panel="log" class="space-y-3 text-xs text-slate-300" hidden>
+                <dl id="logStats" class="log-stats"></dl>
+                <table class="log-table">
+                    <thead><tr class="text-slate-400"><th scope="col">Tür</th><th scope="col">En iyi av</th><th scope="col">Toplam</th></tr></thead>
+                    <tbody id="logSpecies"></tbody>
+                </table>
+                <h3 class="text-sm font-extrabold text-amber-200">Başarımlar <span id="logAchievementCount"></span></h3>
+                <ul id="logAchievements" class="log-list"></ul>
+            </section>
+        </div>
+    </div>
+
+    <dialog id="personalHarbor" class="game-scroll text-left" aria-labelledby="harborTitle">
+        <div class="mb-3 flex items-center justify-between gap-3">
+            <h2 id="harborTitle" class="text-lg font-extrabold text-teal-100">Limanım</h2>
+            <button id="closeHarborBtn" type="button" class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200">Kapat</button>
+        </div>
+        <div class="harbor-section">
+            <p id="harborLocation" class="harbor-location"></p>
+            <div class="flex flex-wrap gap-x-2">
+                <button id="harborRouteBtn" class="harbor-route" type="button">Limana rota çiz</button>
+                <button id="showHarborBtn" class="harbor-route" type="button">Haritada göster</button>
+            </div>
+            <p id="harborStatus" class="harbor-location mt-2 empty:hidden" role="status"></p>
+        </div>
+        <section class="harbor-section" aria-labelledby="harborFleetTitle">
+            <h3 id="harborFleetTitle" class="harbor-heading">Filom</h3>
+            <div id="harborFleet" class="harbor-berths"></div>
+        </section>
+        <section class="harbor-section" aria-labelledby="harborNetsTitle">
+            <h3 id="harborNetsTitle" class="harbor-heading mb-2">Ağ deposu</h3>
+            <div id="harborNets"></div>
+        </section>
+    </dialog>
+
+    <!-- Geliştirme Dükkanı Modalı -->
+    <div id="shopModal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+        <div class="game-scroll w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="shopTitle" class="text-lg font-extrabold text-amber-300">Limanlar</h2>
+                <div class="flex items-center gap-2">
+                    <button id="closeShopBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white text-xs font-bold">Kapat</button>
+                </div>
+            </div>
+            <div id="portGuide" class="space-y-2 text-left text-xs text-slate-300">
+                <p>1 deniz mili: <b>100 TL</b> · Kuş uçuşu mesafe 0,1 mile yukarı yuvarlanır. Mazot rota boyunca harcanır; iptalde ücret iade edilmez.</p>
+                <div id="fastPortList" class="space-y-2"></div>
+                <p>Hizmet almak için haritadaki liman işaretinin çevresindeki yanaşma alanına gir.</p>
+                <button id="guideMarketBtn" type="button" class="block rounded-lg bg-emerald-300 px-3 py-1.5 font-bold text-slate-950">Fiyatları karşılaştır</button>
+            </div>
+            <section id="iceShop" class="hidden space-y-3 text-xs text-slate-300" aria-label="Buz satışı">
+            <p>Buz, balığın tazeliğini aldığın andaki düzeyde tutar; kaybolan tazeliği geri getirmez. En iyi fiyat için buzu avdan önce al. Buz bitince tazelik zamanla azalır.</p>
+                <p id="iceShopStock" class="text-sky-200"></p>
+                <p id="iceShopPrice" class="text-sky-200"></p>
+                <button id="buyIceBtn" type="button" class="w-full rounded-xl bg-sky-300 px-3 py-2.5 font-extrabold text-slate-950 disabled:bg-slate-700 disabled:text-white"></button>
+            </section>
+            <section id="coopShop" class="hidden space-y-3 text-xs text-slate-300" aria-label="Kooperatif siparişleri">
+                <p>Her tür için günde bir teslimat. Ödeme, en iyi hal teklifinin %25 üzerindedir ve balığın tazeliğine göre hesaplanır.</p>
+                <div id="coopOrders" class="space-y-2"></div>
+                <p id="coopStatus" class="empty:hidden text-amber-200" role="status"></p>
+            </section>
+            <section id="orderShop" class="hidden space-y-3 text-xs text-slate-300" aria-label="Liman siparişleri">
+                <p>Siparişi kabul et, balığı süresi içinde limana götür. Ödeme teslim anındaki en iyi fiyata ve tazeliğe göre hesaplanır; yetişmeyen siparişin cezası yoktur.</p>
+                <p id="orderStatus" class="empty:hidden font-semibold text-amber-200" role="status"></p>
+                <h3 class="text-sm font-extrabold text-white">Aldığın siparişler</h3>
+                <div id="activeOrders" class="space-y-2"></div>
+                <h3 class="text-sm font-extrabold text-white">Teklifler</h3>
+                <div id="orderOffers" class="space-y-2"></div>
+                <p id="orderNext" class="text-slate-400"></p>
+            </section>
+            <section id="auctionShop" class="hidden space-y-3 text-xs text-slate-300" aria-label="Balık mezadı">
+                <p>Balığını mezada çıkar; odadaki balıkçılar ve hal tüccarları fiyatı artırsın. En yüksek teklif satışı alır, komisyon satıcıdan kesilir.</p>
+                <p id="auctionStatus" class="empty:hidden font-semibold text-amber-200" role="status"></p>
+                <h3 class="text-sm font-extrabold text-white">Mezatlar</h3>
+                <div id="auctionList" class="space-y-2"></div>
+                <h3 class="text-sm font-extrabold text-white">Balığını mezada çıkar</h3>
+                <p id="auctionSellHint" class="empty:hidden text-slate-400"></p>
+                <form id="auctionForm" class="auction-form">
+                    <label>Balık <select id="auctionSpecies"></select></label>
+                    <label>Miktar <output id="auctionQuantityText"></output><input id="auctionQuantity" type="range" min="1" step="1"></label>
+                    <fieldset id="auctionOpenings"><legend>Açılış fiyatı</legend></fieldset>
+                    <p id="auctionPreview" class="text-emerald-200"></p>
+                    <button id="auctionOpenBtn" type="submit">Mezadı başlat</button>
+                </form>
+            </section>
+            <section id="fishMarket" class="hidden space-y-3 text-xs text-slate-300" aria-label="Balık satışı">
+                <p id="marketDate" class="font-semibold text-emerald-300"></p>
+                <p id="marketFreshnessImpact" class="text-amber-200 empty:hidden"></p>
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="border-b border-slate-700 text-slate-300">
+                            <th scope="col" class="pb-2">Balık</th>
+                            <th scope="col" class="pb-2 text-right">Teknede</th>
+                            <th scope="col" class="pb-2 text-right">Tazelik</th>
+                            <th scope="col" class="pb-2 text-right">Satış fiyatı</th>
+                        </tr>
+                    </thead>
+                    <tbody id="marketRows" class="divide-y divide-slate-700"></tbody>
+                </table>
+                <button id="sellCatchBtn" type="button" class="w-full rounded-xl bg-emerald-400 px-3 py-2.5 font-extrabold text-slate-950 disabled:bg-slate-700 disabled:text-slate-300"></button>
+                <p id="marketStatus" class="empty:hidden text-emerald-200" role="status"></p>
+                <button id="returnToHaulBtn" type="button" class="w-full rounded-xl bg-sky-300 px-3 py-2.5 font-extrabold text-slate-950" hidden></button>
+                <button id="marketAuctionBtn" type="button" class="w-full rounded-xl border border-amber-400/70 px-3 py-2 font-bold text-amber-100">🔨 Mezatta sat</button>
+                <button id="compareMarketBtn" type="button" class="w-full rounded-xl border border-slate-600 px-3 py-2 font-bold text-slate-200">Alıcıları karşılaştır</button>
+            </section>
+            <section id="marketBoard" class="hidden space-y-4 text-xs text-slate-300" aria-label="Balık teklifleri">
+                <p id="marketCycle" class="rounded-xl bg-slate-800/80 px-3 py-2 leading-relaxed text-slate-200"></p>
+                <p class="leading-relaxed text-slate-400">Satış tutarı balık miktarına ve tazeliğine göre hesaplanır. Git düğmesindeki ücret bakiyenden düşer, yolculuk ayrıca mazot harcar.</p>
+                <div id="marketOffers" class="space-y-3"></div>
+                <button id="returnToMarketBtn" type="button" class="hidden w-full rounded-xl bg-emerald-300 px-3 py-2.5 font-bold text-slate-950"></button>
+            </section>
+            <div id="netShop" class="hidden space-y-3 text-left">
+                <div id="netCatalog" class="space-y-2"></div>
+            </div>
+            <div id="yardShop" class="hidden space-y-3 text-left">
+                <div class="yard-head">
+                    <nav id="yardTabs" class="yard-tabs" aria-label="Tersane bölümleri">
+                        <button type="button" data-yard-tab="boat" aria-pressed="true">Tekne</button>
+                        <button type="button" data-yard-tab="parts" aria-pressed="false">Donanım</button>
+                    </nav>
+                    <p class="yard-balance"><span>Bakiye</span> <b id="yardBalance"></b></p>
+                </div>
+                <p id="yardReceipt" role="status" class="yard-receipt empty:hidden"></p>
+                <section data-yard-panel="boat" class="space-y-3" aria-labelledby="yardBoatName">
+                    <div class="yard-stage">
+                        <div class="yard-title" aria-live="polite">
+                            <h3 id="yardBoatName"></h3>
+                            <p id="yardBoatStatus"></p>
+                        </div>
+                        <div class="yard-view">
+                            <canvas id="yardBoatModel" class="yard-orbit" width="680" height="400" tabindex="0" aria-label="Tekne 3B modeli. Döndürmek için sürükleyin veya ok tuşlarını kullanın."></canvas>
+                            <button id="yardPrev" class="yard-arrow" type="button" aria-label="Önceki tekne">‹</button>
+                            <button id="yardNext" class="yard-arrow" type="button" aria-label="Sonraki tekne">›</button>
+                        </div>
+                        <p id="yardBoatSummary" class="yard-summary"></p>
+                        <div id="yardRail" class="yard-rail" role="group" aria-label="Seviye sırasındaki tekneler"></div>
+                    </div>
+                    <div id="yardRepair" class="yard-repair" hidden>
+                        <div class="yard-stat">
+                            <dl><dt>Gövde</dt><dd id="yardHullValue"></dd></dl>
+                            <i id="yardHullBar" aria-hidden="true"></i>
+                        </div>
+                        <button id="yardRepairAction" class="yard-minor" type="button" aria-describedby="yardRepairHint"></button>
+                        <p id="yardRepairHint" class="yard-hint empty:hidden"></p>
+                    </div>
+                    <dl id="yardBoatStats" class="yard-stats"></dl>
+                    <div>
+                        <button id="yardBoatAction" class="yard-action" type="button" aria-describedby="yardBoatHint"></button>
+                        <progress id="yardBoatProgress" class="yard-progress" max="1" aria-label="Birikim" hidden></progress>
+                        <p id="yardBoatHint" class="yard-hint empty:hidden"></p>
+                    </div>
+                    <form id="yardCustom" class="yard-custom" hidden>
+                        <div id="yardPaints" class="yard-paints" role="group" aria-label="Gövde boyası"></div>
+                        <button id="yardPaintAction" class="yard-minor" type="button"></button>
+                        <div class="yard-name">
+                            <input id="yardNameInput" type="text" maxlength="20" autocomplete="off" aria-label="Tekne adı" placeholder="Teknene ad ver">
+                            <button id="yardNameAction" class="yard-minor" type="submit"></button>
+                        </div>
+                    </form>
+                    <button id="yardHarborBtn" class="yard-link" type="button">Limanımı aç: filo ve ağlar</button>
+                </section>
+                <section data-yard-panel="parts" class="space-y-3" aria-labelledby="yardPartTitle" hidden>
+                    <div id="yardPartGrid" class="yard-parts" role="group" aria-label="Donanımlar"></div>
+                    <div class="yard-stage">
+                        <h3 id="yardPartTitle" class="yard-title"></h3>
+                        <canvas id="yardPartModel" class="yard-orbit" width="680" height="330" tabindex="0" aria-label="Donanım 3B modeli. Döndürmek için sürükleyin veya ok tuşlarını kullanın."></canvas>
+                        <dl id="yardPartEffects" class="yard-effects" aria-live="polite"></dl>
+                    </div>
+                    <div>
+                        <button id="yardPartAction" class="yard-action" type="button" aria-describedby="yardPartHint"></button>
+                        <p id="yardPartHint" class="yard-hint empty:hidden"></p>
+                    </div>
+                    <p id="yardRetention" class="yard-hint"></p>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sanal Joystick -->
+    <div id="joystickZone" class="absolute bottom-5 left-5 w-40 h-40 sm:w-48 sm:h-48 lg:w-56 lg:h-56 rounded-full bg-slate-900/60 border-2 border-white/30 z-30 flex items-center justify-center shadow-2xl">
+        <div id="joystickKnob" class="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-gradient-to-br from-sky-300 to-blue-600 border-2 border-white/85 shadow-lg pointer-events-none"></div>
+    </div>
+
+    <div id="zoomControls" class="absolute bottom-48 sm:bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 rounded-2xl border border-white/25 bg-slate-900/90 p-2 shadow-xl">
+        <button id="returnBoatBtn" type="button" class="hidden h-11 rounded-xl bg-sky-600 hover:bg-sky-500 px-3 text-xs font-bold text-white active:scale-95">TEKNEYE DÖN</button>
+        <button id="zoomOutBtn" type="button" aria-label="Haritayı küçült" class="h-11 w-11 rounded-xl bg-slate-700/85 hover:bg-slate-600 text-2xl font-bold text-white active:scale-95">−</button>
+        <button id="zoomFitBtn" type="button" aria-label="Haritanın tamamını göster" class="h-11 rounded-xl bg-slate-700/85 hover:bg-slate-600 px-3 text-xs font-bold text-white active:scale-95">TAMAMI</button>
+        <span id="zoomValue" class="min-w-16 text-center text-sm font-bold text-white">100%</span>
+        <button id="zoomInBtn" type="button" aria-label="Haritayı büyüt" class="h-11 w-11 rounded-xl bg-slate-700/85 hover:bg-slate-600 text-2xl font-bold text-white active:scale-95">+</button>
+    </div>
+
+    <!-- Aksiyon Butonları -->
+    <div id="actionGroup" class="absolute bottom-6 right-5 z-30 flex flex-col items-end gap-2">
+        <button id="rescueBtn" type="button" class="hidden px-4 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm tracking-wide shadow-2xl border-2 transition-all active:scale-95 bg-gradient-to-br from-rose-500 to-red-600 border-rose-200 text-white">
+            🛟 YARDIMCI ÇAĞIR
+        </button>
+        <button id="towBtn" type="button" class="hidden px-4 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm tracking-wide shadow-2xl border-2 transition-all active:scale-95 bg-gradient-to-br from-rose-500 to-red-600 border-rose-200 text-white"></button>
+        <button id="refuelBtn" type="button" class="hidden px-4 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm tracking-wide shadow-2xl border-2 transition-all active:scale-95 bg-gradient-to-br from-orange-500 to-amber-600 border-amber-200 text-slate-950">
+            ⛽ DEPOYU FULLE
+        </button>
+        <button id="portShopBtn" type="button" class="hidden px-4 py-2.5 rounded-2xl bg-slate-900 border-2 border-sky-300 text-sky-100 font-extrabold text-xs sm:text-sm shadow-2xl active:scale-95"></button>
+        <button id="cutNetBtn" type="button" class="hidden px-4 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm tracking-wide shadow-2xl border-2 transition-all active:scale-95 bg-gradient-to-br from-rose-500 to-red-600 border-rose-200 text-white"></button>
+        <div id="predatorAlert" class="hidden rounded-xl border border-amber-300/70 bg-slate-950/90 px-3 py-2 text-xs sm:text-sm font-bold text-amber-100 shadow-xl" style="border-color:#fb7185;color:#fecdd3" role="status"></div>
+        <div id="netRemaining" class="hidden rounded-xl border border-amber-300/70 bg-slate-950/90 px-3 py-2 text-xs sm:text-sm font-bold text-amber-100 shadow-xl"></div>
+        <div class="flex items-center gap-2">
+            <button id="hornBtn" type="button" aria-label="Düdük çal" aria-keyshortcuts="H" title="Düdük çal (H)">📯</button>
+            <button id="lampBtn" type="button" class="hidden" aria-pressed="false" aria-keyshortcuts="F" title="Feneri aç veya kapat (F)">
+                🔦 Fener
+            </button>
+        </div>
+        <button id="actionBtn" type="button" aria-keyshortcuts="Space" class="px-6 py-4 rounded-2xl font-extrabold text-sm sm:text-base tracking-wide shadow-2xl border-2 transition-all active:scale-95 bg-gradient-to-br from-emerald-500 to-teal-600 border-emerald-200 text-white">
+            AĞ AT
+        </button>
+    </div>
+
+    <div id="catchReport" class="hidden absolute z-30 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(88vw,300px)] max-h-[55vh] overflow-y-auto rounded-2xl border border-teal-400/60 bg-slate-950/95 p-3 text-sm text-slate-100 shadow-2xl" role="region" aria-label="Av sonucu">
+        <div class="flex items-center justify-between gap-3"><strong class="text-teal-200">Av sonucu</strong><button id="catchReportClose" type="button" class="rounded-lg bg-slate-700 px-3 py-1 font-bold">Kapat</button></div>
+        <div id="catchReportBody" class="mt-2 space-y-2"></div>
+        <div id="catchSale" hidden>
+            <p id="catchSaleValue" class="mt-2 text-xs font-semibold text-emerald-200"></p>
+            <button id="catchSaleBtn" type="button" class="mt-2 w-full rounded-xl bg-emerald-400 px-3 py-2.5 font-extrabold text-slate-950"></button>
+        </div>
+    </div>
+
+    </div>
+
+    <main id="overlayModal" class="launch" aria-label="Oyun menüsü">
+        <div class="launch-art" aria-hidden="true"></div>
+        <div class="launch-rain" aria-hidden="true"></div>
+        <div class="launch-shade" aria-hidden="true"></div>
+        <p class="launch-caption">18 m · Soğutmalı Balık Gemisi</p>
+        <div class="launch-panel">
+            <div class="launch-content">
+                <section id="modeMenu">
+                    <h1>Marmara <span>Voli Avı</span></h1>
+                    <div class="launch-modes">
+                        <button id="continueBtn" type="button" hidden><span>Devam et <small id="continueSea"></small></span><span aria-hidden="true">›</span></button>
+                        <button id="soloModeBtn" type="button">Tek Oyuncu <span aria-hidden="true">›</span></button>
+                        <button id="multiModeBtn" type="button">Çok Oyuncu <span aria-hidden="true">›</span></button>
+                        <button id="menuSettingsBtn" type="button">Ayarlar <span aria-hidden="true">›</span></button>
+                    </div>
+                    <p class="launch-rotate">Oyun yatay oynanır; cihazını çevir.</p>
+                </section>
+                <section id="modeSettings" hidden aria-labelledby="modeTitle">
+                    <button id="modeBackBtn" type="button" class="launch-back">‹ Oyun Modları</button>
+                    <h2 id="modeTitle" tabindex="-1"></h2>
+                    <form id="launchForm" class="launch-form">
+                        <details id="soloHelp" class="launch-help">
+                            <summary>Nasıl oynanır?</summary>
+                            <p>Sardalya Ağı başlangıçta takılıdır. Tekneyi joystick veya yön tuşlarıyla sür. Sonardan sürüleri bul, Ağ At düğmesi veya Boşluk tuşuyla ağı bırakıp topla.</p>
+                            <p>Sonarda üçgenle görünen yunusların yakınında ağ çevirme: Ağı toplayana kadar yırtar ve içindeki balığı yerler. Saldırı sırasında Ağı Kes düğmesiyle o ana kadar topladığını kurtarabilirsin.</p>
+                            <p>Mazotu Limanım’dan, Balıklı Ağcısı’ndan veya yüzer istasyonlardan al. Avını satmadan önce Menü’deki Balık fiyatları ile alıcıları karşılaştır. 05.00–08.00 arasında sabah hali %20 fazla öder.</p>
+                            <p>Her türün hareketli saati ve göç yolu Balık rehberinde yazar. Gündüz martılar, gece feneri kapatınca yakamoz sürülerin yerini belli eder. Dolunayda gece aydınlıktır ama balık tekneyi erken fark eder, yakamoz solar; yeni ayda tersi olur. Köylerin ışığı suya vurduğunda balık kıyıdan açığa çekilir; gece karanlık koyları ara. Boğaz akıntısı tekneyi ve ağı sürükler: akıntıyla gidince mazot artar, karşısında fazla yakarsın. Poyraz kuzeydoğudan, lodos güneybatıdan eser; rüzgârlı havada ve fırtınada tekneyi estiği yöne sürükler. Siste sonara güven.</p>
+                        </details>
+                        <fieldset id="roomSettings" class="launch-room" hidden disabled>
+                            <legend>Oda ayarları</legend>
+                            <div class="launch-options">
+                                <label><input type="radio" name="roomAction" value="create" checked> Oda Kur</label>
+                                <label><input id="joinRoomChoice" type="radio" name="roomAction" value="join"> Odaya Katıl</label>
+                            </div>
+                            <input id="roomName" class="launch-input" maxlength="20" aria-label="Tekne adı" placeholder="Tekne adı (zorunlu)" autocomplete="nickname" required>
+                            <input id="roomCode" class="launch-input" maxlength="6" aria-label="Oda kodu" placeholder="Oda kodu" autocomplete="off" autocapitalize="characters" spellcheck="false" hidden>
+                        </fieldset>
+                        <p id="roomError" role="status"></p>
+                        <button id="startBtn" type="submit" class="launch-submit"><span id="launchSubmitLabel">Denize Açıl</span><span aria-hidden="true">→</span></button>
+                    </form>
+                </section>
+            </div>
+        </div>
+    </main>
+    <dialog id="rotateDialog" aria-labelledby="rotateTitle" aria-describedby="rotateText">
+        <div class="rotate-phone" aria-hidden="true"></div>
+        <h2 id="rotateTitle">Cihazını yan çevir</h2>
+        <p id="rotateText">Oyun yatay oynanır. Ekran dönmüyorsa cihazının ekran döndürme kilidini kapat.</p>
+        <button id="rotateBtn" type="button">Yataya geç</button>
+    </dialog>
+    <dialog id="reserveDialog" class="m-auto w-[min(90vw,360px)] max-h-[90dvh] overflow-y-auto rounded-2xl border border-slate-600 bg-slate-950 p-5 text-sm text-slate-100 shadow-2xl backdrop:bg-slate-950/75" aria-labelledby="reserveTitle" aria-describedby="reserveText">
+        <h2 id="reserveTitle" class="text-lg font-bold"></h2>
+        <p id="reserveText" class="mt-2"></p>
+        <div class="mt-4 grid grid-cols-2 gap-2">
+            <button id="reserveCancelBtn" type="button" class="rounded-lg bg-slate-700 px-3 py-2 font-bold" autofocus>Vazgeç</button>
+            <button id="reserveConfirmBtn" type="button" class="rounded-lg border border-red-500/60 bg-red-950 px-3 py-2 font-bold text-red-100">Yine de ağ at</button>
+        </div>
+    </dialog>
+    <dialog id="captainDialog" class="game-scroll" aria-labelledby="captainTitle">
+        <div class="captain-head">
+            <h2 id="captainTitle"></h2>
+            <button id="captainCloseBtn" type="button">Kapat</button>
+        </div>
+        <p id="captainXp"></p>
+        <i id="captainXpBar" class="captain-bar" aria-hidden="true"></i>
+        <section aria-labelledby="captainGiftTitle">
+            <h3 id="captainGiftTitle">Liman ikramı</h3>
+            <p>Oyuna girdiğin her gün bir ikram alırsın. Gün atlasan da sıran bozulmaz.</p>
+            <ol id="captainGifts"></ol>
+            <button id="claimGiftBtn" type="button"></button>
+            <p id="captainStatus" role="status"></p>
+        </section>
+        <section aria-labelledby="captainTaskTitle">
+            <h3 id="captainTaskTitle">Günün görevleri</h3>
+            <ul id="captainTasks" class="log-list"></ul>
+            <p id="captainTaskInfo"></p>
+        </section>
+        <section aria-labelledby="captainRegionTitle">
+            <h3 id="captainRegionTitle">Deniz bölgeleri</h3>
+            <ul id="captainRegions" class="log-list"></ul>
+            <p>Odada bölgeleri en yüksek seviyeli oyuncu herkese açar.</p>
+        </section>
+        <section aria-labelledby="captainRecordTitle">
+            <h3 id="captainRecordTitle">En iri balıkların</h3>
+            <dl id="captainRecords" class="log-stats"></dl>
+            <p id="captainTrophies"></p>
+        </section>
+    </dialog>
+    <dialog id="settingsDialog" class="m-auto w-[min(90vw,360px)] max-h-[90dvh] overflow-y-auto rounded-2xl border border-slate-600 bg-slate-950 p-5 text-sm text-slate-100 shadow-2xl backdrop:bg-slate-950/75" aria-labelledby="settingsTitle">
+        <div class="flex items-center justify-between gap-3">
+            <h2 id="settingsTitle" class="text-lg font-bold">Ayarlar</h2>
+            <button id="settingsCloseBtn" type="button" class="rounded-lg bg-slate-700 px-3 py-2">Kapat</button>
+        </div>
+        <div class="mt-4 grid gap-4">
+            <button id="soundToggleBtn" type="button" aria-pressed="true" class="rounded-lg bg-slate-800 px-3 py-2 text-left font-bold">Ses Açık</button>
+            <fieldset id="volumeControls">
+                <legend class="mb-2 font-bold">Ses düzeyleri</legend>
+                <label class="volume-row"><span>Motor</span><input type="range" name="engine" min="0" max="100" step="5" value="100"><output>%100</output></label>
+                <label class="volume-row"><span>Ortam</span><input type="range" name="ambience" min="0" max="100" step="5" value="100"><output>%100</output></label>
+                <label class="volume-row"><span>Efektler</span><input type="range" name="effects" min="0" max="100" step="5" value="100"><output>%100</output></label>
+            </fieldset>
+            <fieldset>
+                <legend class="mb-2 font-bold">Kare hızı</legend>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="normalFpsBtn" type="button" aria-pressed="true" class="rounded-lg border border-slate-600 px-3 py-2 aria-pressed:bg-teal-800">Normal (60 FPS)</button>
+                    <button id="saverFpsBtn" type="button" aria-pressed="false" class="rounded-lg border border-slate-600 px-3 py-2 aria-pressed:bg-teal-800">Pil tasarrufu (30 FPS)</button>
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend class="mb-2 font-bold">Joystick konumu</legend>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="layoutLeftJoyBtn" type="button" aria-pressed="true" class="rounded-lg border border-slate-600 px-3 py-2 aria-pressed:bg-teal-800">Sol</button>
+                    <button id="layoutRightJoyBtn" type="button" aria-pressed="false" class="rounded-lg border border-slate-600 px-3 py-2 aria-pressed:bg-teal-800">Sağ</button>
+                </div>
+            </fieldset>
+            <form id="accountForm" class="account-form border-t border-slate-700 pt-4">
+                <h3 class="font-bold">Hesap</h3>
+                <p id="accountInfo" class="text-xs text-slate-300"></p>
+                <fieldset id="accountFields" hidden>
+                    <input id="accountUsername" type="text" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" title="3-24 karakter: harf (Türkçe karakter olmadan), rakam ve alt çizgi" required>
+                    <input id="accountPassword" type="password" placeholder="Parola (en az 8 karakter)" aria-label="Parola" autocomplete="current-password" minlength="8" maxlength="72" required>
+                    <button type="submit" value="login">Giriş yap</button>
+                    <button type="submit" value="register">Hesap aç</button>
+                </fieldset>
+                <button id="logoutBtn" type="button" hidden>Çıkış yap</button>
+                <p id="accountStatus" class="text-xs text-red-200 empty:hidden" role="status"></p>
+            </form>
+            <div class="border-t border-slate-700 pt-4">
+                <button id="resetProgressBtn" type="button" class="w-full rounded-lg border border-red-500/60 bg-red-950 px-3 py-2 font-bold text-red-100" aria-describedby="resetProgressScope">Tüm kaydımı sıfırla</button>
+                <p id="resetProgressScope" class="mt-2 text-xs text-slate-300">Tek oyunculuda ve bütün odalarda ortak olan ilerlemen silinir.</p>
+                <p id="resetProgressStatus" class="mt-1 text-xs text-red-200" role="status"></p>
+            </div>
+        </div>
+    </dialog>
+    <script vite-ignore src="marmara_vector_data.js"></script>
+    <script vite-ignore src="reefs.js"></script>
+    <script vite-ignore src="fishing-service.js?v=9"></script>
+    <script vite-ignore src="room-rules.js?v=8"></script>
+    <script vite-ignore src="fish-school-sizes.js?v=2"></script>
+    <script vite-ignore src="reserves.js"></script>
+    <script vite-ignore src="captain-rules.js"></script>
+    <script vite-ignore src="player-rules.js?v=10"></script>
+    <script vite-ignore src="auction-rules.js"></script>
+    <script vite-ignore src="dolphin-rules.js"></script>
+    <script vite-ignore src="room-engine.js?v=14"></script>
+    <script type="module" src="src/main.js"></script>
+</body>
+</html>
+<!-- selo -->

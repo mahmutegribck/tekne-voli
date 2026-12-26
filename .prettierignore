@@ -1,0 +1,6 @@
+dist/
+package-lock.json
+client/assets/
+shared/marmara_vector_data.js
+shared/room-shoals.json
+shared/shoal-spots.json

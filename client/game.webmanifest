@@ -1,0 +1,10 @@
+{
+    "name": "Marmara Voli Avı",
+    "short_name": "Voli Avı",
+    "lang": "tr",
+    "start_url": "./",
+    "display": "standalone",
+    "orientation": "landscape",
+    "background_color": "#071822",
+    "theme_color": "#071822"
+}

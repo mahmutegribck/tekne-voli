@@ -1,0 +1,560 @@
+* {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #082f49;
+    font-family: 'Inter', sans-serif;
+    touch-action: none;
+}
+#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+}
+#gameCanvas.is-panning { cursor: grabbing; }
+#gameView { width: 100%; height: 100%; }
+#joystickZone {
+    touch-action: none;
+}
+.game-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #4c9ba5 #172f40;
+    overscroll-behavior: contain;
+}
+.game-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+.game-scroll::-webkit-scrollbar-track {
+    background: #172f40;
+    border: 3px solid #0f172a;
+    border-radius: 999px;
+    margin-block: 18px;
+}
+.game-scroll::-webkit-scrollbar-thumb {
+    background: #4c9ba5;
+    border: 3px solid #0f172a;
+    border-radius: 999px;
+}
+.game-scroll::-webkit-scrollbar-thumb:hover { background: #76c7cd; }
+.hud-toggle { pointer-events: auto; min-height: 36px; border: 1px solid #64748b; border-radius: 8px; background: #1e293b; color: white; padding: 5px 10px; font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+#clockVal { font-variant-numeric: tabular-nums; white-space: nowrap; }
+:is(#lampBtn, #hornBtn) { display: flex; align-items: center; gap: 6px; min-height: 44px; border: 2px solid #64748b; border-radius: 16px; background: #0f172ae6; color: #cbd5e1; padding: 6px 14px; font-size: 13px; font-weight: 800; box-shadow: 0 8px 20px #0006; }
+#hornBtn { justify-content: center; min-width: 44px; padding: 6px; font-size: 18px; }
+#hornBtn:active { transform: scale(.95); }
+#lampBtn.hidden { display: none; }
+#lampBtn[aria-pressed="true"] { background: #fde68a; border-color: #fffbeb; color: #422006; box-shadow: 0 0 22px #fcd34d99; }
+/* Süresi en yakın liman siparişi */
+#windVal { width: fit-content; white-space: nowrap; }
+#windVal[data-drifting="true"] { color: #fcd34d; }
+#nextWeatherHud { width: fit-content; border-radius: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#nextWeatherHud[data-storm="yes"] { color: #fcd34d; }
+#nextWeatherHud[data-storm="near"] { padding: 0 5px; background: #b45309; color: #fff; }
+#goalHud, #orderHud, #distressHud, #captainHud { pointer-events: auto; display: flex; align-items: center; gap: 8px; max-width: 100%; border: 1px solid #94a3b8aa; border-radius: 10px; background: #0f172ae6; color: #e2e8f0; padding: 6px 10px; font-size: 12px; font-weight: 700; text-align: left; line-height: 1.25; }
+#goalHud.hidden, #orderHud.hidden, #distressHud.hidden, #captainHud.hidden { display: none; }
+#goalHud { flex-direction: column; align-items: stretch; gap: 4px; border-color: #7dd3fc88; }
+#goalHudBar { display: block; height: 4px; border-radius: 2px; background: linear-gradient(#6ee7b7, #6ee7b7) 0 / calc(var(--progress) * 100%) 100% no-repeat #334155; }
+#goalHudBar[hidden] { display: none; }
+#distressHud { border-color: #fecaca; background: #991b1bf0; color: #fff; }
+#distressHudTime { color: #fecaca; font-variant-numeric: tabular-nums; }
+#distressHud[data-late="true"] #distressHudTime { color: #fde047; }
+#orderHudTime { color: #7dd3fc; font-variant-numeric: tabular-nums; }
+#orderHud[data-late="true"] #orderHudTime { color: #fca5a5; }
+#orderHud[data-ready="true"] { background: #6ee7b7; border-color: #ecfdf5; color: #022c22; }
+#orderHud[data-ready="true"] #orderHudTime { color: #022c22; }
+.captain-bar { display: block; height: 4px; border-radius: 2px; background: linear-gradient(#fcd34d, #fcd34d) 0 / calc(var(--progress) * 100%) 100% no-repeat #334155; }
+#captainHud { flex-direction: column; align-items: stretch; gap: 4px; border-color: #fcd34d88; }
+.catch-fish { font-size: 12px; color: #bae6fd; }
+.catch-fish[data-trophy="true"] { color: #fde047; font-weight: 700; }
+#captainDialog { width: min(92vw, 420px); max-height: 92dvh; margin: auto; overflow-y: auto; border: 1px solid #475569; border-radius: 20px; background: #0f172a; color: #cbd5e1; padding: 1.25rem; font-size: 12px; touch-action: pan-y; }
+#captainDialog::backdrop { background: #020617bf; }
+.captain-head { position: sticky; top: -1.25rem; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -1.25rem -1.25rem 0; padding: 1rem 1.25rem .75rem; background: #0f172a; }
+.captain-head h2 { font-size: 18px; font-weight: 800; color: #fde68a; }
+.captain-head button { min-height: 36px; border-radius: 8px; background: #1e293b; color: #e2e8f0; padding: 6px 12px; font-weight: 700; }
+#captainXpBar { height: 8px; margin-top: 6px; border-radius: 4px; }
+#captainDialog section { display: grid; gap: 8px; margin-top: 18px; }
+#captainDialog h3 { font-size: 14px; font-weight: 800; color: #fff; }
+#captainGifts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+#captainGifts li { display: grid; gap: 2px; border: 1px solid #334155; border-radius: 10px; background: #1e293b; padding: 6px 4px; text-align: center; font-size: 11px; }
+#captainGifts li[data-state="taken"] { border-color: #6ee7b788; color: #6ee7b7; }
+#captainGifts li[data-state="ready"] { border-color: #fcd34d; background: #422006; color: #fde68a; }
+#claimGiftBtn { min-height: 44px; border-radius: 12px; background: #fbbf24; color: #1c1503; padding: 8px 12px; font-size: 14px; font-weight: 800; }
+#claimGiftBtn:disabled { background: #334155; color: #cbd5e1; }
+#captainStatus { color: #6ee7b7; font-weight: 700; }
+#captainStatus:empty { display: none; }
+#captainTasks .captain-bar { margin-top: 5px; }
+#crewPanel { pointer-events: auto; display: grid; gap: 8px; width: 270px; max-width: 100%; max-height: max(170px, calc(100dvh - 460px)); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border: 1px solid #64748b; border-radius: 12px; background: #0f172af5; color: #e2e8f0; padding: 10px; font-size: 12px; }
+#crewPanel.hidden { display: none; }
+#crewSignals { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#crewPanel button { min-height: 40px; border-radius: 9px; background: #1e3a4c; color: #f1f5f9; padding: 6px 8px; font-weight: 700; line-height: 1.2; }
+#crewPanel h3 { font-weight: 800; color: #a5f3fc; }
+#crewList { display: grid; gap: 4px; }
+#crewList li { display: flex; justify-content: space-between; gap: 10px; }
+#crewList li[data-own="true"] { color: #fde68a; }
+.order-card { border: 1px solid #334155; border-radius: 12px; background: #1e293b; padding: 10px 12px; }
+.order-card h4 { font-size: 14px; font-weight: 800; color: #fff; }
+.order-port { margin-top: 2px; }
+.order-port b { color: #7dd3fc; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.order-pay { color: #6ee7b7; font-weight: 700; }
+.order-actions { margin-top: 8px; }
+.account-form { display: grid; gap: 8px; }
+.account-form fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.account-form :is(fieldset, button)[hidden] { display: none; }
+.account-form input { grid-column: 1 / -1; min-width: 0; border: 1px solid #475569; border-radius: 8px; background: #0b1c2b; color: #fff; padding: 8px 10px; font-size: 16px; -webkit-user-select: text; user-select: text; }
+.account-form button { border-radius: 8px; background: #334155; color: #f1f5f9; padding: 8px 10px; font-weight: 700; }
+.account-form button[value="login"] { background: #7dd3fc; color: #082f49; }
+.account-form button:disabled, .account-form fieldset:disabled { opacity: .6; }
+.auction-bids { display: flex; gap: 6px; }
+.auction-form { display: grid; gap: 10px; border: 1px solid #334155; border-radius: 12px; background: #1e293b; padding: 12px; }
+.auction-form[hidden] { display: none; }
+.auction-form > label { font-weight: 700; color: #e2e8f0; }
+.auction-form select { width: 100%; margin-top: 4px; border: 1px solid #475569; border-radius: 8px; background: #0b1c2b; color: #fff; padding: 8px; font-size: 16px; }
+.auction-form output { float: right; color: #7dd3fc; }
+.auction-form input[type="range"] { display: block; width: 100%; margin-top: 8px; accent-color: #7dd3fc; }
+.auction-form fieldset { display: grid; gap: 2px; }
+.auction-form legend { margin-bottom: 2px; font-weight: 700; color: #e2e8f0; }
+.auction-form fieldset label { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.auction-form button { border-radius: 10px; background: #fbbf24; color: #1c1503; padding: 10px; font-size: 13px; font-weight: 800; }
+.order-actions button { width: 100%; border-radius: 8px; background: #334155; color: #e2e8f0; padding: 8px 10px; font-weight: 800; }
+.order-actions button[data-primary="true"]:not(:disabled) { background: #7dd3fc; color: #082f49; }
+.log-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.log-stats div { border-radius: 10px; background: #1e293b; padding: 7px 10px; }
+.log-stats dt { font-size: 11px; color: #a9b8c9; }
+.log-stats dd { margin: 0; font-size: 14px; font-weight: 800; color: #fff; }
+.log-table { width: 100%; font-size: 12px; text-align: right; }
+.log-table :is(th, td) { padding: 5px 0; border-bottom: 1px solid #334155; }
+.log-table th:first-child { text-align: left; }
+.log-table tr[data-caught="false"] { color: #94a3b8; }
+.log-list { display: grid; gap: 6px; }
+.log-list li { display: flex; align-items: center; gap: 10px; border: 1px solid transparent; border-radius: 10px; background: #1e293b; padding: 8px 10px; color: #cbd5e1; }
+.log-list li > div { flex: 1; min-width: 0; }
+.log-list :is(b, small) { display: block; }
+.log-list b { font-size: 13px; }
+.log-list small { font-size: 11px; color: #a9b8c9; }
+.log-list em { font-style: normal; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.log-list li[aria-current="true"] { border-color: #7dd3fc88; }
+.log-list li[data-earned="true"] { border-color: #fcd34d88; color: #fde68a; }
+.log-list:not(#captainTasks) li[data-earned="false"] > span { filter: grayscale(1); opacity: .6; }
+/* Sayaçlar, rota, oda ve pazar bildirimleri aynı sütunda akar; düğmelerin üstüne binmez. */
+#hudStatus { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+#hullVal[data-level=worn] { color: #fcd34d; }
+#hullVal[data-level=bad] { color: #fb7185; }
+/* Temel sayaçlar hep görünür; kalanlar "Detaylar" ile açılır. */
+#hudStats { display: grid; grid-template-columns: repeat(8, auto); align-items: start; gap: 12px 20px; max-width: 100%; }
+#hudStatsToggle { align-self: center; }
+#speedVal { min-width: 4.8em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#hudStats:not(.is-expanded) > div:not(.hud-essential) { display: none; }
+#hudStats > .hud-weather { grid-column: 1 / span 4; }
+#hudStats > .hud-fishing { grid-column: 5 / -1; }
+#hudActions { display: flex; gap: 6px; margin-top: 4px; }
+#hudActions button { pointer-events: auto; min-height: 40px; border-radius: 12px; padding: 6px 14px; font-size: 14px; font-weight: 800; white-space: nowrap; box-shadow: 0 8px 20px #0006; }
+#shopToggleBtn { border: 1px solid #fde68a; background: #f59e0b; color: #020617; }
+#shopToggleBtn:hover { background: #fbbf24; }
+#hudMenu { display: none; position: absolute; top: calc(100% + 6px); right: 0; width: max-content; min-width: 190px; max-height: max(200px, calc(100dvh - 340px)); overflow-y: auto; pointer-events: auto; touch-action: pan-y; overscroll-behavior: contain; border: 1px solid #64748b; border-radius: 14px; background: #0f172af5; padding: 6px; box-shadow: 0 12px 32px #0009; }
+#hudMenu.is-expanded { display: block; }
+#hudMenu > div + div { margin-top: 5px; border-top: 1px solid #334155; padding-top: 5px; }
+#hudMenu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; border-radius: 9px; padding: 6px 10px; color: #f1f5f9; font-size: 13px; font-weight: 700; text-align: left; white-space: nowrap; }
+#hudMenu button > span { width: 1.4em; text-align: center; font-size: 15px; }
+#hudMenu button:hover { background: #1e3a4c; }
+:is(#hudActions, #hudMenu) button:focus-visible { outline: 2px solid #7dd3fc; outline-offset: -2px; }
+/* Açık menü joystick ve aksiyon düğmelerinin üstünde kalır. */
+#hudPanel:has(#hudMenu.is-expanded, #crewPanel:not(.hidden)) { z-index: 35; }
+#hudPanel:has(#crewPanel:not(.hidden)) #marketNotices { display: none; }
+#marketNotices { width: 12rem; max-width: 100%; }
+@media (max-width: 639px), (max-height: 600px) {
+    #hudStats > :is(.hud-weather, .hud-fishing) { grid-column: 1 / -1; }
+    .hud-toggle { padding: 5px 8px; font-size: 10px; }
+    #hudPanel { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); gap: 6px; }
+    #hudStatus { flex: 1 1 0; gap: 6px; }
+    #hudStats {
+        grid-template-columns: repeat(2, auto);
+        gap: 4px 8px;
+        min-width: 0;
+        padding: 7px 9px;
+        border-radius: 12px;
+    }
+    #hudStats.is-expanded { max-height: calc(100dvh - 150px); overflow-y: auto; pointer-events: auto; touch-action: pan-y; overscroll-behavior: contain; }
+    #hudStats > div > div:first-child { font-size: 9px; letter-spacing: 0; line-height: 1.1; }
+    #hudStats > div > div:not(:first-child) { font-size: 11px; line-height: 1.2; }
+    #sonarPanel > div:first-child { width: clamp(112px, 34vw, 150px); height: clamp(112px, 34vw, 150px); }
+    #sonarPanel > span { font-size: 9px; line-height: 1; }
+    #hudActions { gap: 4px; margin-top: 0; }
+    #hudActions button { min-height: 36px; padding: 5px 9px; font-size: 11px; line-height: 1.2; }
+    #sonarPanel { gap: 4px; }
+    #hudPanel:has(.is-expanded) #marketNotices { display: none; }
+    #actionGroup { max-width: calc(100vw - 148px); }
+    #joystickZone { width: 104px; height: 104px; bottom: max(12px, env(safe-area-inset-bottom)); }
+    #joystickKnob { width: 44px; height: 44px; }
+    #actionGroup { bottom: max(12px, env(safe-area-inset-bottom)); }
+    #actionBtn { padding: 10px 14px; font-size: 12px; }
+    #zoomControls { left: max(8px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 112px); transform: none; padding: 0; border: 0; background: none; box-shadow: none; }
+    #zoomControls > :not(#returnBoatBtn) { display: none; }
+}
+/* Alçak ekran: düğmeler yan yana, menü sonarın solunda açılır. */
+@media (max-height: 600px) and (orientation: landscape) {
+    #hudStatus { flex-flow: row wrap; }
+    /* Rota sürerken panel sayaçların altında alçak kalır, öteki düğmeler solda toplanır: ortadaki tekne görünür. */
+    #hudStatus:has(#voyagePanel:not(.hidden)) { max-width: 400px; }
+    #hudStatus:has(#voyagePanel:not(.hidden)) :is(#goalHud, #marketAlert) { display: none; }
+    #hudStats { order: -2; }
+    #voyagePanel { order: -1; }
+    #distressHud { order: 1; }
+    #voyagePanel:not(.hidden) { display: flex; align-items: center; gap: 8px; }
+    #voyagePanel > div { margin-top: 0; }
+    #voyageInfo { max-width: 11rem; }
+    #voyagePanel button { white-space: nowrap; }
+    #marketNotices { display: contents; }
+    #marketNotices button { width: 12rem; margin: 0; }
+    #hudStats { grid-template-columns: repeat(4, auto); column-gap: 14px; }
+    #sonarPanel > div:first-child { width: clamp(104px, 34vh, 150px); height: clamp(104px, 34vh, 150px); }
+    #hudMenu { top: 0; right: calc(100% + 8px); max-height: calc(100dvh - 16px); }
+    #actionGroup { flex-flow: row wrap; }
+    #actionGroup.items-end { justify-content: flex-end; }
+}
+/* Tablet ve dar masaüstü: sayaçlar sonarın yanına iki satırda sığar. */
+@media (min-width: 640px) and (max-width: 1240px) and (min-height: 601px) {
+    #hudStats { grid-template-columns: repeat(4, auto); }
+    #hudStats > :is(.hud-weather, .hud-fishing) { grid-column: 1 / -1; }
+}
+/* Dikey tablet: yakınlaştırma çubuğu joystick'in üstünde durur. */
+@media (min-width: 640px) and (max-width: 900px) and (min-height: 701px) {
+    #zoomControls { bottom: 228px; }
+}
+/* Kısa masaüstü penceresi ve yatay tablet */
+@media (min-width: 640px) and (min-height: 601px) and (max-height: 700px) {
+    #sonarPanel > div:first-child { width: 150px; height: 150px; }
+    #joystickZone { width: 150px; height: 150px; }
+    #actionGroup { flex-flow: row wrap; max-width: calc(50vw - 160px); }
+    #actionGroup.items-end { justify-content: flex-end; }
+}
+@media (pointer: coarse) {
+    #shopModal button, #fishGuideModal button, #catchReport button, #personalHarbor button,
+    #settingsDialog button, #captainDialog button, #reserveDialog button, #voyagePanel button, #roomHud button, #marketNotices button { min-height: 40px; }
+}
+#volumeControls:disabled { opacity: .5; }
+.volume-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 2.75rem; align-items: center; gap: 10px; min-height: 40px; }
+.volume-row input { width: 100%; height: 32px; margin: 0; accent-color: #2dd4bf; cursor: pointer; }
+.volume-row input:disabled { cursor: default; }
+.volume-row output { text-align: right; font-variant-numeric: tabular-nums; }
+/* Uzun listelerde Kapat düğmesi görünür kalır. */
+:is(#shopModal, #fishGuideModal) .game-scroll > div:first-child, #personalHarbor > div:first-child {
+    position: sticky; top: -1.25rem; z-index: 3; margin: -1.25rem -1.25rem 0; padding: 1rem 1.25rem .75rem; background: #0f172a;
+}
+#personalHarbor > div:first-child { top: -1rem; margin: -1rem -1rem 0; padding: .75rem 1rem; background: #0b222a; }
+#sonarLabel, #sonarTarget { border-radius: 999px; background: #071822cc; padding: 2px 7px; }
+/* Uzun sürü bilgisi paneli genişletmez, alt satıra iner. */
+#sonarTarget { width: 0; min-width: 100%; border-radius: 10px; text-align: center; }
+#modeTitle:focus { outline: none; }
+#overlayModal[hidden], #overlayModal [hidden] { display: none !important; }
+.launch {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 39%);
+    background: #071822;
+    color: #f6f9f9;
+    font: 600 14px/1.45 Inter, system-ui, sans-serif;
+}
+.launch-art, .launch-rain, .launch-shade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.launch-art {
+    z-index: -3;
+    background: #0a2835 url('../assets/images/launch-storm.webp') 24% 58% / cover no-repeat;
+    transform-origin: 34% 62%;
+    animation: launch-swell 9s ease-in-out infinite alternate;
+}
+.launch-rain {
+    z-index: -2;
+    inset: -90px;
+    background: repeating-linear-gradient(112deg, transparent 0 70px, #d4f3ff20 71px, transparent 72px 144px);
+    mask-image: linear-gradient(100deg, #000, transparent 78%);
+    animation: launch-rainfall 1.1s linear infinite;
+}
+.launch-shade {
+    z-index: -1;
+    background: linear-gradient(90deg, transparent 36%, #07182299 61%, #071822 100%),
+                linear-gradient(0deg, #071822dc, transparent 26%);
+}
+@keyframes launch-swell {
+    from { transform: scale(1.045) rotate(-0.6deg); }
+    to { transform: scale(1.115) translateY(-1.2%) rotate(0.8deg); }
+}
+@keyframes launch-rainfall {
+    from { transform: translate(0, -56px); }
+    to { transform: translate(-64px, 102px); }
+}
+.launch-caption {
+    align-self: end;
+    margin: 0;
+    padding: 16px 0 max(22px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+    color: #e5f3f6;
+    font-size: clamp(10px, 1.3vw, 14px);
+    text-shadow: 0 2px 8px #071822;
+}
+.launch-panel {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding: max(15px, env(safe-area-inset-top)) max(clamp(18px, 4vw, 68px), env(safe-area-inset-right))
+             max(15px, env(safe-area-inset-bottom)) 12px;
+}
+.launch-content { width: 100%; max-width: 440px; margin: auto; }
+.launch h1 {
+    margin: 0 0 24px;
+    font: 900 clamp(36px, 5.1vw, 86px)/0.87 'Arial Narrow', Inter, sans-serif;
+    letter-spacing: -0.065em;
+    text-transform: uppercase;
+    text-shadow: 0 3px 20px #071822b3;
+}
+.launch h1 span { display: block; color: #a9f0ed; }
+.launch h2 { margin: 4px 0 12px; font-size: clamp(22px, 3.6vw, 42px); line-height: 1.08; font-weight: 800; }
+.launch-modes, .launch-form { display: grid; gap: 8px; }
+.launch-modes button, .launch-submit {
+    width: 100%;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px clamp(12px, 2vw, 22px);
+    border: 1px solid #78b1bd70;
+    border-radius: 11px;
+    background: #102f3de8;
+    color: #f2fdff;
+    text-align: left;
+    font-size: clamp(14px, 1.65vw, 22px);
+    font-weight: 800;
+    transition: background-color .16s, transform .16s;
+}
+.launch-modes small { margin-left: 6px; font-size: .65em; font-weight: 600; opacity: .8; }
+.launch button { cursor: pointer; }
+.launch button:focus-visible, .launch input:focus-visible { outline: 2px solid #b9f9f2; outline-offset: 3px; }
+.launch-modes button:hover { background: #205264; }
+.launch-modes button:not([hidden]):first-child, .launch-modes button[hidden] + button, .launch-submit {
+    background: #baf4e9;
+    color: #092934;
+    border-color: #d5fff5;
+    box-shadow: 0 4px 18px #64d7d92e;
+}
+.launch-modes button:not([hidden]):first-child:hover, .launch-modes button[hidden] + button:hover, .launch-submit:hover { background: #dcfff6; }
+.launch button:active { transform: scale(.98); }
+.launch button:disabled { opacity: .6; cursor: wait; }
+.launch-back { padding: 5px 0; color: #c0e9ef; background: none; border: 0; font: inherit; }
+.launch-help { color: #c0d9e0; font-size: 12px; }
+.launch-help summary { cursor: pointer; }
+.launch-help p { margin: 5px 0; }
+.launch fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.launch legend { padding: 0; margin-bottom: 4px; font-size: 12px; color: #c0d9e0; }
+.launch-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.launch-options label, .launch-options button {
+    display: grid;
+    place-items: center;
+    min-height: 38px;
+    padding: 4px 6px;
+    border: 1px solid #476674;
+    border-radius: 8px;
+    background: #112d3b;
+    color: #f2fdff;
+    text-align: center;
+    font: 700 12px/1.2 Inter, system-ui, sans-serif;
+    cursor: pointer;
+}
+.launch-options button[aria-pressed="true"], .launch-options label:has(:checked) { background: #22505c; border-color: #96e9e2; }
+.launch-options label { display: flex; justify-content: center; gap: 5px; }
+.launch-room { display: grid; gap: 6px; }
+.launch-input {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid #476674;
+    border-radius: 8px;
+    padding: 7px 9px;
+    font: 500 16px/1.2 Inter, system-ui, sans-serif;
+    background: #112d3b;
+    color: #fff;
+    user-select: text;
+    -webkit-user-select: text;
+}
+#roomCode { text-transform: uppercase; }
+#roomError { margin: 0; color: #ffc0bf; font-size: 12px; }
+#roomError:empty { display: none; }
+.launch-rotate { display: none; }
+/* Oyun sırasında dik tutulan telefon ve tablette ekranı kaplar. */
+#rotateDialog[open] {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: 24px;
+    background: #071822; color: #f6f9f9; text-align: center;
+}
+#rotateDialog h2 { font-size: 22px; font-weight: 800; }
+#rotateDialog p { max-width: 30ch; color: #c0d9e0; font-size: 14px; }
+#rotateBtn { min-height: 44px; border-radius: 12px; background: #f59e0b; color: #020617; padding: 8px 22px; font-size: 15px; font-weight: 800; }
+#rotateBtn[hidden] { display: none; }
+.rotate-phone { width: 52px; height: 92px; margin-bottom: 10px; border: 4px solid #7dd3fc; border-radius: 12px; animation: rotate-phone 2.4s ease-in-out infinite; }
+@keyframes rotate-phone { 0%, 20% { transform: none; } 60%, 100% { transform: rotate(-90deg); } }
+@media (max-height: 500px) and (orientation: landscape) {
+    .launch h1 { margin-bottom: 16px; }
+    .launch h2 { margin-bottom: 6px; }
+    .launch-options button, .launch-options label { min-height: 32px; }
+}
+@media (orientation: portrait) {
+    .launch { grid-template-columns: 1fr; grid-template-rows: minmax(60px, 1fr) auto; }
+    .launch-art { background-position: 31% top; background-size: auto max(54%, 100vw); background-repeat: no-repeat; }
+    .launch-shade { background: linear-gradient(0deg, #071822 43%, #07182266 55%, transparent 77%); }
+    .launch-panel { max-height: 74dvh; padding: 12px max(20px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)); }
+    .launch-caption { padding-bottom: 0; }
+}
+@media (orientation: portrait) and (pointer: coarse) {
+    .launch-rotate { display: block; margin: 8px 0 0; color: #c0d9e0; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .launch-art, .launch-rain { animation: none; }
+    .rotate-phone { animation: none; transform: rotate(-90deg); }
+    .launch button { transition: none; }
+}
+.yard-receipt { position: sticky; top: 2.5rem; z-index: 2; border: 1px solid #64c6a5; border-radius: .8rem; background: #0d392f; color: #d2ffec; padding: .65rem .9rem; font-size: .8rem; font-weight: 700; }
+.yard-receipt[data-flash] { animation: yard-flash .5s ease-out; }
+@keyframes yard-flash { from { background: #77dfbd; color: #12362a; transform: translateY(-.25rem); } }
+@media (prefers-reduced-motion: reduce) { .yard-receipt[data-flash] { animation: none; } }
+.yard-stage { overflow: hidden; border: 1px solid #2f5a70; border-radius: 1rem; padding: .75rem; background: radial-gradient(ellipse at 50% 42%, #2b5873 0, #12263a 58%, #071522 100%); }
+.yard-stage canvas { display: block; width: 100%; transition: filter .25s; }
+.yard-stage canvas[data-locked=true] { filter: saturate(.2) brightness(.55); }
+.yard-orbit { touch-action: none; cursor: grab; }
+.yard-orbit:active { cursor: grabbing; }
+.yard-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.yard-tabs { display: flex; gap: .2rem; border-radius: .75rem; padding: .2rem; background: #1e293b; }
+.yard-tabs button { border-radius: .6rem; padding: .45rem .8rem; color: #cbd5e1; font-size: .8rem; font-weight: 700; }
+.yard-tabs button[aria-pressed=true] { background: #9ee6ef; color: #102b37; }
+.yard-balance { text-align: right; color: #94a3b8; font-size: .7rem; line-height: 1.25; }
+.yard-balance b { display: block; color: #fcd34d; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.yard-title { text-align: center; color: #fff; font-size: 1.05rem; font-weight: 800; }
+.yard-title p { color: #fcd34d; font-size: .75rem; font-weight: 600; }
+.yard-view { position: relative; }
+.yard-arrow { position: absolute; top: 50%; width: 40px; height: 40px; border-radius: 50%; background: #071522b3; color: #e0f4fb; font-size: 1.5rem; line-height: 1; transform: translateY(-50%); }
+#yardPrev { left: 0; }
+#yardNext { right: 0; }
+.yard-arrow:disabled { opacity: .3; }
+.yard-summary { min-height: 2.5em; text-align: center; color: #cfe3ec; font-size: .75rem; line-height: 1.25; }
+.yard-rail { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; margin-top: .5rem; }
+.yard-rail button { min-width: 0; height: 28px; border-radius: .4rem; background: #0b1c2b; color: #8fa9b8; font-size: .72rem; font-weight: 700; }
+.yard-rail button[data-owned=true] { background: #1f5c56; color: #d2ffec; }
+.yard-rail button[aria-current=true] { background: #9ee6ef; color: #102b37; }
+.yard-stat { display: grid; grid-template-columns: auto 1fr; gap: .3rem .75rem; font-size: .8rem; }
+.yard-stat + .yard-stat { margin-top: .6rem; }
+.yard-stat dt { color: #cbd5e1; }
+.yard-stat dd { text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
+.yard-stat dd span { margin-right: .5rem; color: #6ee7b7; font-size: .72rem; font-weight: 600; }
+.yard-stat dd span[data-worse=true] { color: #fda4af; }
+/* Dolgu seçili tekneyi, dikey çizgi şimdiki tekneyi gösterir. */
+.yard-stat i { position: relative; grid-column: 1 / -1; height: 6px; border-radius: 3px; background: #1e293b; }
+.yard-stat i::before { content: ''; position: absolute; inset: 0; border-radius: 3px; background: linear-gradient(90deg, #38a3b8 0 0) 0 / calc(var(--value) * 100%) no-repeat; transition: background-size .3s ease-out; }
+.yard-stat i::after { content: ''; position: absolute; top: -2px; left: calc(var(--current) * 100% - 2px); width: 2px; height: 10px; background: #fcd34d; }
+.yard-action { width: 100%; min-height: 44px; border-radius: .8rem; padding: .6rem 1rem; background: #fbbf24; color: #1c1503; font-size: .9rem; font-weight: 800; }
+.yard-action:hover { background: #fcd34d; }
+.yard-action:disabled { background: #334155; color: #cbd5e1; cursor: not-allowed; }
+.yard-hint { margin-top: .4rem; text-align: center; color: #cbd5e1; font-size: .75rem; }
+.yard-progress { appearance: none; display: block; width: 100%; height: 6px; margin-top: .5rem; overflow: hidden; border: 0; border-radius: 3px; background: #1e293b; }
+.yard-progress[hidden] { display: none; }
+.yard-progress::-webkit-progress-bar { background: #1e293b; }
+.yard-progress::-webkit-progress-value { background: #fbbf24; }
+.yard-progress::-moz-progress-bar { background: #fbbf24; }
+.yard-repair { display: grid; gap: .5rem; }
+.yard-repair[hidden] { display: none; }
+.yard-repair .yard-stat { grid-template-columns: minmax(0, 1fr); }
+.yard-repair dl { display: flex; justify-content: space-between; }
+.yard-repair .yard-stat i::before { background-image: linear-gradient(90deg, #34d399 0 0); }
+.yard-repair[data-level=worn] .yard-stat i::before { background-image: linear-gradient(90deg, #fbbf24 0 0); }
+.yard-repair[data-level=bad] .yard-stat i::before { background-image: linear-gradient(90deg, #fb7185 0 0); }
+.yard-repair .yard-stat i::after { display: none; }
+.yard-repair .yard-hint { margin-top: 0; }
+.yard-custom { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; border-top: 1px solid #334155; padding-top: .75rem; }
+.yard-custom[hidden], .yard-minor[hidden] { display: none; }
+.yard-paints { display: grid; grid-template-columns: repeat(9, 1fr); gap: .35rem; }
+.yard-paints button { min-width: 0; height: 28px; border: 2px solid #0f172a; border-radius: .5rem; outline: 1px solid #475569; background: linear-gradient(135deg, #64748b 48%, #cbd5e1 48% 52%, #64748b 52%); }
+.yard-paints button[aria-pressed=true] { outline: 2px solid #9ee6ef; }
+.yard-minor { border-radius: .6rem; padding: .45rem .75rem; background: #9ee6ef; color: #102b37; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.yard-minor:disabled { background: #334155; color: #cbd5e1; cursor: not-allowed; }
+.yard-name { display: flex; gap: .4rem; }
+.yard-name input { flex: 1; min-width: 0; border: 1px solid #475569; border-radius: .6rem; padding: .45rem .65rem; background: #0b1c2b; color: #fff; font-size: 16px; -webkit-user-select: text; user-select: text; }
+.boat-paint-dot { display: inline-block; width: .7em; height: .7em; margin-right: .35em; border: 1px solid #dcfaec; border-radius: 50%; }
+.yard-link { width: 100%; padding: .4rem; color: #9ee6ef; font-size: .8rem; font-weight: 700; }
+.yard-parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.yard-part { min-width: 0; border: 1px solid #334155; border-radius: .75rem; padding: .5rem; background: #1e293b; color: #fff; text-align: left; font-size: .8rem; }
+.yard-part[aria-pressed=true] { border-color: #9ee6ef; background: #17394a; }
+.yard-part small { display: block; color: #a9b8c9; font-size: .68rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.yard-part[data-affordable=true] small { color: #fcd34d; font-weight: 700; }
+.yard-pips { display: flex; gap: 2px; margin: .35rem 0; }
+.yard-pips i { flex: 1; height: 4px; border-radius: 2px; background: #475569; }
+.yard-pips i[data-on=true] { background: #6ee7b7; }
+.yard-effects div { display: flex; justify-content: space-between; gap: .75rem; padding: .3rem 0; font-size: .8rem; }
+.yard-effects dt { color: #b7cbd6; }
+.yard-effects dd { text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
+.yard-effects b { color: #6ee7b7; }
+.yard-effects b[data-worse=true] { color: #fda4af; }
+/* Yatay telefonda model solda, özellikler ve satın alma sağda durur. */
+@media (min-width: 640px) and (max-height: 500px) {
+    #shopModal:has(#yardShop:not(.hidden)) > .game-scroll { max-width: 46rem; }
+    #yardShop [data-yard-panel]:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto) 1fr; gap: .6rem 1rem; }
+    #yardShop [data-yard-panel] > * { grid-column: 2; margin-top: 0; }
+    #yardShop [data-yard-panel] > .yard-stage { grid-area: 1 / 1 / 6 / 2; align-self: start; padding: .5rem .75rem; }
+    .yard-stage canvas { max-height: 170px; object-fit: contain; }
+}
+@media (prefers-reduced-motion: reduce) { .yard-stage canvas, .yard-stat i::before { transition: none; } }
+#personalHarbor {
+    position: fixed; inset: 16px 16px 16px auto; margin: auto 0;
+    width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
+    border: 1px solid #517e76; border-radius: 20px; background: #0b222a;
+    color: #edf9f5; padding: 1rem; box-shadow: 0 18px 60px #050e19a0;
+    overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+}
+#personalHarbor::backdrop { background: #05141b26; }
+@media (max-width: 640px) {
+    #personalHarbor {
+        inset: auto 0 0; width: 100%; max-width: none; max-height: 62dvh;
+        border-radius: 20px 20px 0 0; padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+}
+.harbor-section + .harbor-section { margin-top: 1.25rem; }
+.harbor-heading { font-size: 1rem; font-weight: 800; }
+.harbor-location { color: #b9d4d1; font-size: .83rem; }
+.harbor-route, .harbor-action {
+    border-radius: .55rem; padding: .44rem .72rem; background: #bce9d9;
+    color: #102c2b; font-size: .8rem; font-weight: 800;
+}
+.harbor-route { margin-top: .65rem; }
+.harbor-route:hover, .harbor-action:not(:disabled):hover { background: #e4faf2; }
+.harbor-action:disabled { background: #1d3f46; color: #b5d3d0; cursor: default; }
+.harbor-action[aria-pressed=true] { background: #24574e; color: #dcfaec; }
+.harbor-berths { display: grid; gap: 8px; margin-top: .6rem; }
+.harbor-berth {
+    display: grid; grid-template-columns: clamp(82px, 24%, 112px) 1fr;
+    overflow: hidden; border: 1px solid #38605f; border-radius: 12px; background: #102d36;
+}
+.harbor-berth[data-active=true] { border-color: #9edac1; }
+.harbor-berth canvas {
+    align-self: stretch; width: 100%; height: 100%; min-height: 72px; object-fit: contain;
+    background: radial-gradient(ellipse, #2a676b, #123940);
+}
+.harbor-boat-info, .harbor-net {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem;
+    padding: .65rem .8rem;
+}
+.harbor-boat-info strong, .harbor-net strong { display: block; font-size: .85rem; }
+.harbor-boat-info small, .harbor-net small { color: #bbd4d1; }
+.harbor-net { background: #102d36; border: 1px solid #38605f; border-radius: .65rem; }
+.harbor-net + .harbor-net { margin-top: .4rem; }
+.harbor-reason { flex-basis: 100%; }

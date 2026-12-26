@@ -1,0 +1,41 @@
+name: Lint ve testler
+
+# Dağıtımı Render yapar; preprod dalında bu iş akışının başarılı olmasını bekler (render.yaml).
+on:
+  push:
+    branches: [preprod]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+
+      - name: Gerçek PostgreSQL testi
+        run: node --test tests/progress.test.cjs
+        env:
+          TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
