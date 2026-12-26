@@ -1,9 +1,9 @@
 name: Lint ve testler
 
-# Dağıtımı Render yapar; preprod dalında bu iş akışının başarılı olmasını bekler (render.yaml).
+# Dağıtımı Render yapar; prod dalında bu iş akışının başarılı olmasını bekler (render.yaml).
 on:
   push:
-    branches: [preprod]
+    branches: [prod]
   pull_request:
   workflow_dispatch:
 

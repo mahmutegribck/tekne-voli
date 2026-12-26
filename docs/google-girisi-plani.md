@@ -12,7 +12,7 @@ Durum: Ertelendi (25 Aralık 2026). Başlamak için Firebase projesi gerekir. Su
 
 1. [console.firebase.google.com](https://console.firebase.google.com) adresini aç, projenin sahibi olacak Google hesabıyla gir. Oyun şirket adına yayınlanacaksa şirket hesabını kullan.
 2. **Create a project** (Proje oluştur) düğmesine bas.
-3. Ad olarak `tekne-voli-test` yaz. Canlı oyun için sonra ayrı bir proje açılacak; böylece deneme oyuncuları canlıya karışmaz.
+3. Ad olarak `tekne-voli-prod` yaz.
 4. Google Analytics'i kapat; giriş için gerekmez.
 5. Projenin hazırlanmasını bekleyip **Continue** (Devam) de.
 
@@ -29,7 +29,7 @@ Durum: Ertelendi (25 Aralık 2026). Başlamak için Firebase projesi gerekir. Su
 
 1. **Authentication → Settings → Authorized domains** sayfasını aç.
 2. Listede `localhost` yoksa **Add domain** ile ekle.
-3. Test sunucusu kurulunca onun adresini de `https://` olmadan ekle, ör. `tekne-voli.onrender.com`.
+3. Canlı sunucu kurulunca onun adresini de `https://` olmadan ekle, ör. `tekne-voli.onrender.com`.
 
 Yerelde oyunu `http://localhost:3000` adresinden aç; `127.0.0.1` ayrı bir adres sayılır.
 
@@ -84,7 +84,7 @@ Bitti sayılır: Misafir oyuncu çıkıp girince kaydı durur; geçersiz ve sür
 
 Bitti sayılır: Aynı Google hesabıyla ikinci tarayıcıdan girince aynı para ve tekne gelir.
 
-### Adım 3: Test sunucusu
+### Adım 3: Canlı sunucu
 
 - [ ] Neon ve Render'ı kur; bkz. [dağıtım](dagitim.md).
 - [ ] Render adresini Firebase'in izinli adreslerine ekle.

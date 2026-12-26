@@ -14,7 +14,7 @@ Kapsam: Oyunu App Store ve Google Play'de yayınlamak; Google/Apple ile girişi,
 | Çok oyunculu | Tek oyunculu ve odalar `client/src/net/multiplayer.js` → `server/index.cjs` HTTP polling (220–350 ms; arka planda seyrekleşir) | Mobil ağda gecikme ve pil tüketimi. |
 | İlerleme | Sunucuda, PostgreSQL'de; tek oyunculuda ve bütün odalarda ortak | İnternetsiz oynanamıyor |
 | Kimlik | Tarayıcıdaki gizli anahtarla misafir oyuncu; isteğe bağlı kullanıcı adı ve parola | Google/Apple girişi ve hesap silme yok; misafir, tarayıcı verisi silinince kaydına ulaşamaz |
-| Dağıtım | GitHub Actions testleri → Render test sunucusu, Neon PostgreSQL ([kurulum](dagitim.md)) | Ücretsiz sunucu boş kalınca uyur; canlı için ücretli plan gerekir |
+| Dağıtım | GitHub Actions testleri → Render üretim sunucusu, Neon PostgreSQL ([kurulum](dagitim.md)) | Ücretsiz sunucu boş kalınca uyur; canlı için ücretli plan gerekir |
 
 ---
 
@@ -62,7 +62,7 @@ Kapsam: Oyunu App Store ve Google Play'de yayınlamak; Google/Apple ile girişi,
 
 ### Aşama 0 — Hazırlık (1–2 gün)
 
-- [ ] Git deposunu yerelde düzenle; `preprod` dalında çalış (AGENTS.md).
+- [x] Yerel Git deposu ve çalışma dalı `prod`.
 - [ ] Apple Developer hesabı (yıllık 99 $) ve Google Play Console hesabı (tek seferlik 25 $) aç. Mümkünse kişisel yerine **kurumsal hesap** aç (D-U-N-S numarası gerekir). Kurumsal hesapta Google'ın 12 testçi şartı yoktur.
 - [ ] Paket kimliğini belirle, örneğin `com.<sirket>.teknevoli`.
 - [ ] Firebase projesini oluştur (iOS ve Android uygulamalarını kaydet).
@@ -167,8 +167,8 @@ Tablolar `server/schema.sql` dosyasında, kayıt düzeni [mimari belgesindedir](
 
 ### Aşama 6 — Altyapı, güvenlik ve izleme (paralel, ~1 hafta)
 
-- [ ] Sunucu için Dockerfile; GitHub Actions ile `preprod` → test ortamı, `main` → canlı dağıtım.
-- [ ] Ortamlar: `dev` (yerel), `preprod` (test) ve `prod`. Her biri ayrı Firebase projesi ve ayrı veritabanı kullanır.
+- [ ] [Canlı dağıtımı](dagitim.md) tamamla.
+
 - [ ] Gizli bilgiler GitHub Secrets ve barındırma sağlayıcısının secret yönetiminde tutulur; repoya yazılmaz.
 - [ ] HTTPS/WSS (Let's Encrypt veya sağlayıcı sertifikası), CORS yalnızca uygulama kökenleri için açık.
 - [ ] Hata izleme: Sentry (istemci + sunucu). Analitik: Firebase Analytics. Çökme raporu: Crashlytics.

@@ -6,7 +6,7 @@ import { createSessionLink } from './session-link.js';
 // Sunucu 2 saniyeden uzun boşlukta balıkları duraklatır, 12 saniye ses vermeyen tekneyi odada göstermez.
 const COVERED_DELAY_MS = 1500;
 const HIDDEN_DELAY_MS = 8000;
-// Boş kalınca uyuyan test sunucusunun açılması bir dakikayı bulabilir.
+// Boş kalınca uyuyan canlı sunucunun açılması bir dakikayı bulabilir.
 const ENTER_TIMEOUT_MS = 75_000;
 
 export const multiplayer = (() => {

@@ -51,7 +51,7 @@ Odada tekneler, ağlar ve balık stokları ortaktır; para, yakıt, yükseltmele
 - [Geliştirme](docs/gelistirme.md): yerel sunucu, veritabanı, testler, CSS ve veri üretimi
 - [Mimari](docs/mimari.md): oturumlar, sunucu istekleri, modüller
 - [Oyun kuralları](docs/oyun-kurallari.md): balıklar, hava, avlanma, ekonomi ve ilgili dosyalar
-- [Dağıtım](docs/dagitim.md): Render ve Neon'da test sunucusu, GitHub Actions
+- [Dağıtım](docs/dagitim.md): Render ve Neon'da canlı sunucu, GitHub Actions
 - [AGENTS.md](AGENTS.md): yapay zekâ araçları için çalışma kuralları
 
 Planlar: [mobil mağaza ve hesap sistemi](docs/plan.md), [Google girişi](docs/google-girisi-plani.md), [seviye sistemi](docs/seviye-plani.md).

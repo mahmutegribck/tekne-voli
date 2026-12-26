@@ -1,16 +1,16 @@
 # Dağıtım
 
-Test sunucusu: oyun [Render](https://render.com)'da, veritabanı [Neon](https://neon.tech)'da çalışır. İkisinin de ücretsiz planı yeterlidir.
+Oyun Render üzerinde, kayıtlar Neon PostgreSQL üzerinde çalışır. Render Free 15 dakika trafik gelmezse uyur. Sürekli açık bir sunucu için kurulumdan önce ücretli plan seç.
 
-`preprod` dalına push gelince GitHub Actions lint, derleme ve testleri çalıştırır (`.github/workflows/test.yml`). Hepsi geçerse Render yeni sürümü kendisi yayınlar (`render.yaml`).
+`prod` dalına push gelince GitHub Actions lint, derleme ve testleri çalıştırır (`.github/workflows/test.yml`). Hepsi geçerse Render yeni sürümü kendisi yayınlar (`render.yaml`).
 
 ## İlk kurulum
 
-Durum (25 Aralık 2026): Ayar dosyaları hazır, hesaplar henüz açılmadı. Yapılacaklar:
+GitHub deposu [tekne-voli](https://github.com/mahmutegribck/tekne-voli).
 
-- [ ] Neon'da `tekne-voli-test` projesini aç, bağlantı adresini kopyala ([adım 1](#1-neon-veritabanı))
-- [ ] Yerel klasörü GitHub deposuna bağla; şu an git deposu değil
-- [ ] Kodu `preprod` dalına gönder, **Actions** sayfasında testlerin geçtiğini gör ([adım 2](#2-github-kodu-gönder))
+- [ ] Neon'da `tekne-voli-prod` projesini aç, bağlantı adresini kopyala ([adım 1](#1-neon-veritabanı))
+
+- [ ] Kodu `prod` dalına gönder, **Actions** sayfasında testlerin geçtiğini gör ([adım 2](#2-github-kodu-gönder))
 - [ ] Render'da **New → Blueprint** ile sunucuyu kur, `DATABASE_URL` alanına Neon adresini gir ([adım 3](#3-render-oyun-sunucusu))
 - [ ] `https://….onrender.com` adresini telefondan ve bilgisayardan dene ([adım 4](#4-denetle))
 
@@ -19,20 +19,20 @@ Sırayı değiştirme: Render, kurulurken Neon'un bağlantı adresini ister.
 ### 1. Neon: veritabanı
 
 1. [neon.tech](https://neon.tech) adresinde hesap aç ve yeni proje oluştur.
-2. Ad: `tekne-voli-test`. Bölge: **Frankfurt** (AWS `eu-central-1`); oyun sunucusuyla aynı şehirde olmalıdır. PostgreSQL sürümünü olduğu gibi bırak.
+2. Ad: `tekne-voli-prod`. Bölge: **Frankfurt** (AWS `eu-central-1`); oyun sunucusuyla aynı şehirde olmalıdır. PostgreSQL sürümünü olduğu gibi bırak.
 3. Projede **Connect** düğmesine bas ve `postgresql://` ile başlayan adresi kopyala.
 
 Bu adres parolayı içerir. Yalnızca Render'a gir; sohbete, koda veya Git'e yazma. Yanlışlıkla paylaşırsan Neon'da parolayı sıfırla.
 
 ### 2. GitHub: kodu gönder
 
-`render.yaml` dosyası `preprod` dalında olmalıdır. Push sonrasında **Actions** sekmesinde **Lint ve testler** çalışmasının geçtiğini denetle.
+`render.yaml` dosyası `prod` dalında olmalıdır. Push sonrasında **Actions** sekmesinde **Lint ve testler** çalışmasının geçtiğini denetle.
 
 ### 3. Render: oyun sunucusu
 
 1. [render.com](https://render.com) adresinde GitHub hesabınla giriş yap.
 2. **New → Blueprint** seç ve bu depoya erişim ver.
-3. Dal olarak `preprod` seç. Render, `render.yaml` dosyasından `tekne-voli-test` sunucusunu bulur.
+3. Dal olarak `prod` seç. Render, `render.yaml` dosyasından `tekne-voli-prod` sunucusunu bulur.
 4. `DATABASE_URL` alanına Neon'dan kopyaladığın adresi yapıştır ve onayla.
 5. Kurulum bitince sunucu sayfasındaki `https://….onrender.com` adresini aç. Tablolar ilk açılışta oluşur.
 
@@ -40,7 +40,7 @@ Bu adres parolayı içerir. Yalnızca Render'a gir; sohbete, koda veya Git'e yaz
 
 1. Tek oyunculuda bir şey satın al, çıkıp yeniden gir: para aynı kalmalı.
 2. Telefondan oda koduyla katıl.
-3. Render'da **Manual Deploy → Restart service** ile yeniden başlat, aynı odaya gir: ilerleme durmalı.
+3. Render'da **Manual Deploy → Restart service** ile yeniden başlat, aynı odaya gir: ilerleme korunmalı.
 
 ## Bilinmesi gerekenler
 
@@ -48,7 +48,7 @@ Bu adres parolayı içerir. Yalnızca Render'a gir; sohbete, koda veya Git'e yaz
 - **Yeni sürüm:** Yayın sırasında bağlantı kısa süre kopar; açık oyunlar kendiliğinden yeniden bağlanır.
 - **Tek sunucu:** Odalar bellekte olduğundan sunucu sayısı artırılmamalıdır.
 - **Tablolar:** `server/schema.sql` yalnızca eksik tabloları oluşturur. Var olan tablonun sütununu değiştirmek için Neon'un **SQL Editor** sayfasında elle `ALTER TABLE` çalıştır.
-- **Bütün kayıtları silmek:** Neon'da `TRUNCATE players, rooms CASCADE;` çalıştır ve Render'da sunucuyu yeniden başlat.
+
 
 ## Geri dönüş oranı
 

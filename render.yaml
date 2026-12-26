@@ -1,11 +1,11 @@
-# Render test sunucusu. Kurulum: docs/dagitim.md
+# Render üretim sunucusu. Kurulum: docs/dagitim.md
 services:
   - type: web
-    name: tekne-voli-test
+    name: tekne-voli-prod
     runtime: node
     plan: free
     region: frankfurt
-    branch: preprod
+    branch: prod
     # GitHub Actions'taki lint ve testler geçmeden yayınlanmaz.
     autoDeployTrigger: checksPass
     buildCommand: npm ci --omit=dev

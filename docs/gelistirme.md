@@ -1,6 +1,6 @@
 # Geliştirme
 
-Geliştirme ve yerel testler doğrudan `preprod` dalında yapılır. Bu dala push test sunucusunu günceller; bkz. [dağıtım](dagitim.md).
+Geliştirme ve yerel testler doğrudan `prod` dalında yapılır. Bu dala push canlı sunucuyu günceller; bkz. [dağıtım](dagitim.md).
 
 ## Yerel sunucu
 
